@@ -1,0 +1,18 @@
+# One-off history load (run by hand twice: sudo systemctl start grid-backfill). About 40 Open Electricity calls per run.
+[Unit]
+Description=Grid Dashboard history backfill
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=pi
+WorkingDirectory=/home/pi/grid-dashboard
+EnvironmentFile=-/etc/grid-dashboard/env
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning dist/backfill.js
+TimeoutStartSec=600
+MemoryMax=100M
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/home/pi/grid-dashboard/data
+PrivateTmp=true

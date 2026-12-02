@@ -1,0 +1,12 @@
+{
+  "plan": {
+    "type": "flat-solar",
+    "flatC": 30,
+    "fitC": 7,
+    "networkC": 0,
+    "solarKw": 6.6,
+    "baseLoadKw": 0.5
+  },
+  "byd": { "kwhToAdd": 8, "chargerKw": 2.3, "away": [] },
+  "appliances": {}
+}
