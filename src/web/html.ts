@@ -2,6 +2,9 @@
 const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (s: unknown): string => String(s).replace(/[&<>"']/g, (c) => ENTITIES[c]);
 
+const aud = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' });
+export const dollars = (cents: number): string => aud.format(cents / 100);
+
 // Set at startup from a hash of app.css, so a deploy never serves a day-old stylesheet from caches.
 let assetVersion = '1';
 export const setAssetVersion = (v: string) => (assetVersion = v);

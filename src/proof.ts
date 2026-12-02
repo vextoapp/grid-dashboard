@@ -11,7 +11,8 @@ const HALF = 1_800_000;
 const DAY = 86_400_000;
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
-function appliancesFor(me: Me, weekday: number): Appliance[] {
+// My appliances, with the BYD's charge sized for that weekday.
+export function appliancesFor(me: Me, weekday: number): Appliance[] {
   return myAppliances(me).map((a) => (a.id === 'byd' ? bydAppliance(me, weekday) : a));
 }
 

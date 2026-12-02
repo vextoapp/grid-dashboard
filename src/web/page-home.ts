@@ -1,5 +1,5 @@
 // The public dashboard: verdict, the 24-hour ribbon, a row per appliance, plan picker, detail charts, mix, heating.
-import { esc, layout, ATTRIBUTION } from './html.ts';
+import { dollars, esc, layout, ATTRIBUTION } from './html.ts';
 import { dayRibbon, lineChart, mixBars } from './chart.ts';
 import { PLAN_TYPES, type Custom } from './params.ts';
 import { DISTRIBUTORS, type Distributor } from '../engine/defaults.ts';
@@ -88,8 +88,7 @@ try {
 export function heatingCard(plan: Plan, slot: Slot | undefined): string {
   if (!slot) return '';
   const rate = costC(plan, slot, 1) ?? plan.flatC;
-  const aud = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' });
-  const perHour = (kwElec: number) => aud.format((kwElec * rate) / 100);
+  const perHour = (kwElec: number) => dollars(kwElec * rate);
   return `<section class="heating">
   <h2>Heating: what an hour costs</h2>
   <p>For the same 2 kW of warmth at today's rate (${esc(cents(rate))}):</p>

@@ -3,9 +3,8 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { Me } from './engine/types.ts';
 import { buildSlots } from './engine/slots.ts';
-import { bestWindow, bydAppliance, worstWindow } from './engine/advise.ts';
-import { myAppliances } from './engine/config.ts';
-import { storeRecommendations, chargeSavings, accuracy } from './proof.ts';
+import { bestWindow, worstWindow } from './engine/advise.ts';
+import { storeRecommendations, chargeSavings, accuracy, appliancesFor } from './proof.ts';
 import { hourlyPattern, greenestHour, cheapestHour } from './patterns.ts';
 import { renderDaily, renderWeekly, type Email } from './render-email.ts';
 import { localParts } from './time.ts';
@@ -18,8 +17,7 @@ export async function runEmail(db: DatabaseSync, now: number, me: Me, env: Recor
   const today = localParts(now);
   const tomorrow = localParts(now + DAY);
   const slots = buildSlots(db, now, me.plan);
-  const appliances = myAppliances(me).map((a) => (a.id === 'byd' ? bydAppliance(me, tomorrow.weekday) : a));
-  const windows = appliances.map((appliance) => ({ appliance, best: bestWindow(slots, appliance, me.plan), worst: worstWindow(slots, appliance, me.plan) }));
+  const windows = appliancesFor(me, tomorrow.weekday).map((appliance) => ({ appliance, best: bestWindow(slots, appliance, me.plan), worst: worstWindow(slots, appliance, me.plan) }));
 
   const emails: { key: string; email: Email }[] = [{ key: `grid-daily-${today.date}`, email: renderDaily(windows, tomorrow.date) }];
   if (today.weekday === 0) {

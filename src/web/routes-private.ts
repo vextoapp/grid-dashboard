@@ -3,9 +3,7 @@ import type { Ctx, Req, Res } from './routes.ts';
 import { renderMe } from './page-me.ts';
 import { buildView } from './view.ts';
 import { liveSolar, logCharge, todayCost } from '../me-model.ts';
-import { accuracy, batterySizing, chargeSavings } from '../proof.ts';
-import { myAppliances } from '../engine/config.ts';
-import { bydAppliance } from '../engine/advise.ts';
+import { accuracy, appliancesFor, batterySizing, chargeSavings } from '../proof.ts';
 import { localParts } from '../time.ts';
 
 const ALLOWED_ORIGIN = /^(https:\/\/grid\.vexto\.app|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
@@ -24,8 +22,7 @@ export function privateRoute(req: Req, ctx: Ctx): Res | null {
   }
   if (path === '/me' && (req.method === 'GET' || req.method === 'HEAD')) {
     if (!me) return { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8' }, body: 'Add /etc/grid-dashboard/me.json to see your own plan (see README).' };
-    const appliances = myAppliances(me).map((a) => (a.id === 'byd' ? bydAppliance(me, localParts(ctx.now).weekday) : a));
-    const home = buildView(ctx.db, ctx.now, me.plan, me.plan.type, 'evoenergy', appliances);
+    const home = buildView(ctx.db, ctx.now, me.plan, me.plan.type, 'evoenergy', appliancesFor(me, localParts(ctx.now).weekday));
     const html = renderMe({
       home,
       solarNowKw: liveSolar(ctx.db, ctx.now),

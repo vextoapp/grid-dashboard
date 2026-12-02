@@ -1,5 +1,5 @@
 // The private page (grid.vexto.app): Mohammad's plan, solar, today's cost, the charge log and the proof numbers.
-import { esc, layout } from './html.ts';
+import { dollars, esc, layout } from './html.ts';
 import { dayRibbon } from './chart.ts';
 import { applianceRows, heatingCard, rankFor, verdictLine, type HomeView } from './page-home.ts';
 import { fmtTime } from '../time.ts';
@@ -14,9 +14,6 @@ export type MeView = {
   battery: { sizeKwh: number; yearlySavingC: number; daysUsed: number }[] | null;
   kwhToAdd: number;
 };
-
-const aud = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' });
-const dollars = (c: number) => aud.format(c / 100);
 
 export function renderMe(v: MeView): string {
   const h = v.home;
