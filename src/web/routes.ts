@@ -13,6 +13,8 @@ import { hourlyPattern } from '../patterns.ts';
 import type { Me } from '../engine/types.ts';
 
 export const PUBLIC_HOST = 'grid.wattsweekly.com';
+const PRIVATE_HOST = 'grid.vexto.app';
+const DEV_HOSTS = new Set(['localhost', '127.0.0.1']);
 
 export type Ctx = { db: DatabaseSync; now: number; statics: Map<string, { type: string; body: Buffer }>; me: Me | null };
 export type Req = { method: string; host: string; url: URL; headers: Record<string, string | undefined>; body?: string };
@@ -57,6 +59,13 @@ function publicRoute(req: Req, ctx: Ctx): Res | null {
 export function route(req: Req, ctx: Ctx, privateRoute?: (req: Req, ctx: Ctx) => Res | null): Res {
   const host = req.host.toLowerCase().replace(/:\d+$/, '');
   const isPublic = host === PUBLIC_HOST || host === 'public.localhost'; // public.localhost: local preview of the public site
+  // Only our two hostnames (and localhost for development) are served; anything else is a misrouted request.
+  if (!isPublic && host !== PRIVATE_HOST && !DEV_HOSTS.has(host)) return finish(notFound(), req, false);
+  // Defence in depth: grid.vexto.app is behind Cloudflare Access, which adds a signed header to every request it lets
+  // through. No header means the request didn't pass Access (e.g. a misconfigured route), so refuse it.
+  if (host === PRIVATE_HOST && !req.headers['cf-access-jwt-assertion']) {
+    return finish({ status: 403, headers: { 'content-type': 'text/plain; charset=utf-8' }, body: 'Sign in through Cloudflare Access.' }, req, false);
+  }
   let res: Res | null = null;
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'POST') {
     if (!isPublic && req.method !== 'POST' && req.url.pathname === '/') {
@@ -66,7 +75,10 @@ export function route(req: Req, ctx: Ctx, privateRoute?: (req: Req, ctx: Ctx) =>
     }
     if (!res && req.method !== 'POST') res = publicRoute(req, ctx);
   }
-  res ??= notFound();
+  return finish(res ?? notFound(), req, isPublic);
+}
+
+function finish(res: Res, req: Req, isPublic: boolean): Res {
   const h = res.headers;
   if (isPublic) h['cache-control'] ??= 'public, max-age=60';
   else {

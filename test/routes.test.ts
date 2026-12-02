@@ -4,7 +4,7 @@ import { openDb } from '../src/db.ts';
 import { route, type Ctx } from '../src/web/routes.ts';
 
 const ctx = (): Ctx => ({ db: openDb(':memory:'), now: Date.UTC(2026, 11, 2, 2), statics: new Map([['/public/app.css', { type: 'text/css', body: Buffer.from('a{}') }]]), me: null });
-const get = (host: string, path: string, c = ctx()) => route({ method: 'GET', host, url: new URL(`https://${host}${path}`), headers: {} }, c);
+const get = (host: string, path: string, c = ctx()) => route({ method: 'GET', host, url: new URL(`https://${host}${path}`), headers: host === 'grid.vexto.app' ? { 'cf-access-jwt-assertion': 'x' } : {} }, c);
 
 test('public host never serves private paths', () => {
   assert.equal(get('grid.wattsweekly.com', '/me').status, 404);
@@ -62,7 +62,7 @@ const post = (host: string, origin: string, c: Ctx) =>
 test('charge logging: private host only, same-origin only', async () => {
   const { privateRoute } = await import('../src/web/routes-private.ts');
   const c = { ...ctx(), me };
-  const call = (host: string, origin: string) => route({ method: 'POST', host, url: new URL(`https://${host}/me/charge`), headers: { origin }, body: 'kwh=6' }, c, privateRoute);
+  const call = (host: string, origin: string) => route({ method: 'POST', host, url: new URL(`https://${host}/me/charge`), headers: { origin, 'cf-access-jwt-assertion': 'x' }, body: 'kwh=6' }, c, privateRoute);
   assert.equal(call('grid.wattsweekly.com', 'https://grid.wattsweekly.com').status, 404);
   assert.equal(call('grid.vexto.app', 'https://evil.example').status, 403);
   const ok = call('grid.vexto.app', 'https://grid.vexto.app');
@@ -74,8 +74,20 @@ test('charge logging: private host only, same-origin only', async () => {
 
 test('/me renders on the private host', async () => {
   const { privateRoute } = await import('../src/web/routes-private.ts');
-  const r = route({ method: 'GET', host: 'grid.vexto.app', url: new URL('https://grid.vexto.app/me'), headers: {} }, { ...ctx(), me }, privateRoute);
+  const r = route({ method: 'GET', host: 'grid.vexto.app', url: new URL('https://grid.vexto.app/me'), headers: { 'cf-access-jwt-assertion': 'x' } }, { ...ctx(), me }, privateRoute);
   assert.equal(r.status, 200);
   assert.match(String(r.body), /I charged the BYD/);
   assert.match(String(r.body), /inverter not connected/);
+});
+
+test('private host needs Cloudflare Access; unknown hosts get nothing', async () => {
+  const { privateRoute } = await import('../src/web/routes-private.ts');
+  const c = { ...ctx(), me };
+  const at = (host: string, headers: Record<string, string> = {}) =>
+    route({ method: 'GET', host, url: new URL(`https://${host}/me`), headers }, c, privateRoute).status;
+  assert.equal(at('grid.vexto.app'), 403);
+  assert.equal(at('grid.vexto.app', { 'cf-access-jwt-assertion': 'x.y.z' }), 200);
+  assert.equal(at('localhost:3001'), 200);
+  assert.equal(at('evil.example'), 404);
+  assert.equal(route({ method: 'GET', host: 'evil.example', url: new URL('https://evil.example/'), headers: {} }, c, privateRoute).status, 404);
 });

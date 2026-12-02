@@ -44,3 +44,7 @@ test('scanMms keeps wanted NSW1 rows of both tables, by column name', () => {
   assert.ok('SS_SOLAR_UIGF' in s && 'SS_WIND_UIGF' in s);
   assert.ok(out['PREDISPATCH,REGION_PRICES'].every((r) => r.REGIONID === 'NSW1'));
 });
+
+test('unzipSingle refuses output beyond the size cap', () => {
+  assert.throws(() => unzipSingle(zip, 100), /larger than/);
+});
