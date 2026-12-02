@@ -1,0 +1,65 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { parseOeData, parseOeMarket, parseOeRooftop } from '../src/sources/openelectricity.ts';
+import { parseNemwebIndex, parsePredispatch } from '../src/sources/aemo.ts';
+import { parseOpenMeteo } from '../src/sources/openmeteo.ts';
+import { parseSolax } from '../src/sources/solax.ts';
+
+const fx = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
+const json = (name: string) => JSON.parse(fx(name).toString());
+const T0 = Date.parse('2026-12-02T17:00:00+10:00');
+
+test('parseOeData: mix per timestamp without charging or pumps, emissions summed', () => {
+  const m = parseOeData(json('oe-data.json'));
+  assert.equal(m.size, 3);
+  const r = m.get(T0)!;
+  assert.equal(r.mix.coal, 5487.1324);
+  assert.equal(r.mix.battery, 401.2075);
+  assert.ok(!('battery_charging' in r.mix) && !('battery_discharging' in r.mix) && !('pumps' in r.mix));
+  assert.ok(Math.abs(r.emissionsT! - (402.5016 + 2.6678 + 0.0392)) < 1e-6);
+});
+
+test('parseOeMarket: price and demand per timestamp', () => {
+  const m = parseOeMarket(json('oe-market.json'));
+  assert.equal(m.size, 3);
+  assert.equal(m.get(T0)!.price, 156.56);
+  assert.equal(typeof m.get(T0)!.demand, 'number');
+});
+
+test('parseOeRooftop: 30-minute values keyed by period end', () => {
+  const r = parseOeRooftop(json('oe-rooftop.json'));
+  assert.equal(r.length, 4);
+  assert.equal(r[0].slotEnd, Date.parse('2026-12-03T10:30:00+10:00'));
+  assert.equal(r[0].mw, 5463.553);
+});
+
+test('parseNemwebIndex lists zip links, oldest first', () => {
+  const links = parseNemwebIndex(fx('nemweb-index.html').toString());
+  assert.equal(links.length, 3);
+  assert.match(links[2], /PUBLIC_PREDISPATCHIS_202612021800_20261202173215\.zip$/);
+});
+
+test('parsePredispatch joins prices and solution on period end, NSW1 only', () => {
+  const rows = parsePredispatch(fx('predispatch-mini.csv'));
+  assert.equal(rows.length, 3);
+  assert.deepEqual(rows.map((r) => r.slotEnd), [0, 1, 2].map((i) => Date.UTC(2026, 11, 2, 8, 0) + i * 1_800_000));
+  assert.equal(rows[0].price, 124.7);
+  assert.equal(rows[0].demand, 10475.18);
+  assert.ok(Number.isFinite(rows[0].solarMw) && Number.isFinite(rows[0].windMw));
+});
+
+test('parseOpenMeteo returns ms timestamps and irradiance', () => {
+  const r = parseOpenMeteo(json('openmeteo.json'));
+  assert.equal(r.length, 6);
+  assert.deepEqual(r[0], { ts: 1796194800_000, gti: 405.7 });
+});
+
+test('parseSolax reads power in W and energy in kWh; failure is null', () => {
+  const s = parseSolax(json('solax.json'))!;
+  assert.equal(s.pvW, 3200);
+  assert.equal(s.feedinW, 1800);
+  assert.equal(s.consumeTotal, 9050.7);
+  assert.equal(s.ts, Date.UTC(2026, 11, 2, 2, 5)); // 13:05 AEDT
+  assert.equal(parseSolax({ success: false, code: 103 }), null);
+});
