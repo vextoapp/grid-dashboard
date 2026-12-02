@@ -33,12 +33,13 @@ export async function runCollect(db: DatabaseSync, now: number, d: Deps): Promis
 
   async function source(name: string, everyMs: number, run: () => Promise<string>): Promise<void> {
     if (!due(db, name, everyMs, now)) return;
+    // Marked before the fetch: a failure (e.g. 429) or a killed run waits for the next slot instead of retrying every 5 minutes.
+    markRun(db, name, now);
     try {
       lines.push(`${name}: ${await run()}`);
     } catch (e) {
       lines.push(`${name}: failed (${(e as Error).message})`);
     }
-    markRun(db, name, now); // a failure (e.g. 429) waits for the next slot instead of retrying every 5 minutes
   }
 
   await source('grid', 10 * MIN, async () => {
@@ -50,11 +51,6 @@ export async function runCollect(db: DatabaseSync, now: number, d: Deps): Promis
   await source('rooftop', 60 * MIN, async () => {
     const rows = await d.fetchRooftop(key, now);
     upsertRooftop(db, rows);
-    return `${rows.length} slots`;
-  });
-  await source('aemo', 30 * MIN, async () => {
-    const rows = await d.fetchPredispatch();
-    upsertForecast(db, rows, now);
     return `${rows.length} slots`;
   });
   await source('weather', 60 * MIN, async () => {
@@ -71,5 +67,11 @@ export async function runCollect(db: DatabaseSync, now: number, d: Deps): Promis
       return `${row.pvW} W`;
     });
   }
+  // AEMO last: it's the memory-heavy step, so if it is ever killed, everything else has already run.
+  await source('aemo', 30 * MIN, async () => {
+    const rows = await d.fetchPredispatch();
+    upsertForecast(db, rows, now);
+    return `${rows.length} slots`;
+  });
   return lines;
 }

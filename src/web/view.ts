@@ -13,7 +13,7 @@ export function buildView(db: DatabaseSync, now: number, plan: Plan, type: PlanT
   const live = liveNow(db, now);
   return {
     live,
-    lastTs: newestGridTs(db),
+    lastTs: live?.ts ?? newestGridTs(db),
     verdict: verdictNow(slots, plan, 2, live),
     windows: appliances.map((appliance) => ({ appliance, best: bestWindow(slots, appliance, plan), worst: worstWindow(slots, appliance, plan) })),
     slots,

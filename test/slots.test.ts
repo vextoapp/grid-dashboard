@@ -75,3 +75,11 @@ test('history (typical values) is computed once per half-hour and reused', () =>
   assert.equal(typicalPrice(), before); // same half-hour: cached
   assert.notEqual(buildSlots(db, NOW + HALF, plan).find((s) => s.typical)!.price, before); // next half-hour: recomputed
 });
+
+test('liveNow skips a newest row that has price but no generation yet', () => {
+  const db = seed();
+  upsertGrid(db, [{ ts: NOW - 60_000, price: 50, demand: 8000, mix: {}, emissionsT: null }]);
+  const live = liveNow(db, NOW)!;
+  assert.ok(live);
+  assert.ok(live.ts < NOW - 60_000);
+});

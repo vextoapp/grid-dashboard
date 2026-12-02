@@ -53,3 +53,22 @@ test('collected rows land in their tables', async () => {
   assert.equal(count('rooftop_30m'), 1);
   assert.equal(count('weather_1h'), 1);
 });
+
+test('AEMO runs last and is marked before it starts, so a crash there cannot starve other sources', async () => {
+  const db = openDb(':memory:');
+  const order: string[] = [];
+  let markedBefore = false;
+  const d = deps({
+    env: { OE_KEY: 'k', SOLAX_TOKEN: 't', SOLAX_SN: 's' },
+    fetchPredispatch: async () => {
+      order.push('aemo');
+      markedBefore = db.prepare("SELECT value FROM meta WHERE key = 'last:aemo'").get() !== undefined;
+      return [];
+    },
+    fetchSolax: async () => { order.push('solax'); return null; },
+    fetchIrradiance: async () => { order.push('weather'); return []; },
+  });
+  await runCollect(db, NOW, d);
+  assert.equal(order.at(-1), 'aemo');
+  assert.ok(markedBefore);
+});

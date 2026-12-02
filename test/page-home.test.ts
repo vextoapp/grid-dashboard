@@ -37,9 +37,10 @@ test('stale data says so instead of a verdict', () => {
   assert.doesNotMatch(html, /Good time to run things/);
 });
 
-test('no window: says any time is about the same', () => {
+test('no window fits: says so and to start as early as possible', () => {
   const html = renderHome(view({ windows: [{ appliance, best: null, worst: null }] }));
-  assert.match(html, /Any time is about the same/);
+  assert.match(html, /Doesn’t fit in the allowed hours/);
+  assert.doesNotMatch(html, /Any time is about the same/);
 });
 
 test('typical windows are labelled', () => {

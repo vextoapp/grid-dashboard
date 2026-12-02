@@ -30,7 +30,8 @@ function keyOf(ms: number): number {
 }
 
 export function liveNow(db: DatabaseSync, now: number): Live | null {
-  const r = db.prepare('SELECT ts, price, mix, emissions_t FROM grid_5m ORDER BY ts DESC LIMIT 1').get() as
+  // Price can arrive before generation; a row with an empty mix isn't "now" yet.
+  const r = db.prepare("SELECT ts, price, mix, emissions_t FROM grid_5m WHERE mix IS NOT NULL AND mix != '{}' ORDER BY ts DESC LIMIT 1").get() as
     { ts: number; price: number | null; mix: string; emissions_t: number | null } | undefined;
   if (!r || now - r.ts > 30 * 60_000) return null;
   const a = actual(r);

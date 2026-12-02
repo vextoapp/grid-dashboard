@@ -41,7 +41,7 @@ export function verdictLine(v: HomeView): string {
 
 export function adviceText(a: ApplianceAdvice): string {
   const b = a.best;
-  if (!b) return 'No good window in the next 24 hours. Any time is about the same.';
+  if (!b) return 'Doesn’t fit in the allowed hours. Start as early as you can.';
   const typical = b.typical ? ' (typical pattern, not forecast)' : '';
   switch (a.appliance.kind) {
     case 'delay':
