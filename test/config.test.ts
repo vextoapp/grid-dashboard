@@ -21,3 +21,12 @@ test('loadMe rejects non-positive power or charger values', () => {
   assert.throws(() => loadMe(write({ ...base, appliances: { dishwasher: { kw: 0 } } })), /kw/);
   assert.throws(() => loadMe(write({ ...base, byd: { ...base.byd, chargerKw: 0 } })), /chargerKw/);
 });
+
+test('loadMeSafe returns null and logs instead of throwing on a broken file', async () => {
+  const { loadMeSafe } = await import('../src/engine/config.ts');
+  const logs: string[] = [];
+  const p = join(mkdtempSync(join(tmpdir(), 'me-')), 'me.json');
+  writeFileSync(p, '{ "plan": ,}');
+  assert.equal(loadMeSafe(p, (m) => logs.push(m)), null);
+  assert.equal(logs.length, 1);
+});

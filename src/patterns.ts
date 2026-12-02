@@ -6,7 +6,7 @@ import { localParts } from './time.ts';
 export type Cell = { weekday: number; hour: number; gKwh: number; price: number | null; n: number };
 
 export function hourlyPattern(db: DatabaseSync, now: number, days = 90): Cell[] {
-  const rows = db.prepare('SELECT ts, price, mix, emissions_t FROM grid_5m WHERE ts >= ?').all(now - days * 86_400_000) as
+  const rows = db.prepare('SELECT ts, price, mix, emissions_t FROM grid_5m WHERE ts >= ? AND ts % 1800000 = 0').all(now - days * 86_400_000) as
     { ts: number; price: number | null; mix: string; emissions_t: number | null }[];
   const acc = new Map<number, { g: number; gn: number; p: number; pn: number; n: number }>();
   for (const r of rows) {

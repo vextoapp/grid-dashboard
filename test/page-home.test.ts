@@ -58,3 +58,10 @@ test('lineChart draws a zero line when values go negative', () => {
   assert.match(svg, /<svg/);
   assert.match(svg, /data-zero/);
 });
+
+test('rate and feed-in fields stay empty unless the reader set them, so a new network gets its own rates', () => {
+  const html = renderHome(view());
+  assert.match(html, /name="rate"[^>]*value=""[^>]*placeholder="33"|name="rate"[^>]*placeholder="33"[^>]*value=""/);
+  const custom = renderHome(view({ custom: { rate: 28, fit: null } }));
+  assert.match(custom, /name="rate"[^>]*value="28"/);
+});

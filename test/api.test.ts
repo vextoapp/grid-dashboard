@@ -20,3 +20,8 @@ test('embed links out to the full page in the top window', () => {
   assert.match(html, /href="https:\/\/grid\.wattsweekly\.com\/\?plan=flat-solar&amp;dist=evoenergy" target="_top"/);
   assert.match(html, /Open Electricity/);
 });
+
+test('embed link keeps the reader\'s own rates', () => {
+  const html = renderEmbed({ ...view, custom: { rate: 28, fit: 6 } });
+  assert.match(html, /plan=flat-solar&amp;dist=evoenergy&amp;rate=28&amp;fit=6/);
+});

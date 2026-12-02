@@ -1,7 +1,7 @@
 // The public dashboard: verdict, the 24-hour ribbon, a row per appliance, plan picker, detail charts, mix, heating.
 import { esc, layout, ATTRIBUTION } from './html.ts';
 import { dayRibbon, lineChart, mixBars } from './chart.ts';
-import { PLAN_TYPES } from './params.ts';
+import { PLAN_TYPES, type Custom } from './params.ts';
 import { DISTRIBUTORS, type Distributor } from '../engine/defaults.ts';
 import { costC } from '../engine/tariffs.ts';
 import { fmtRange, fmtTime } from '../time.ts';
@@ -18,6 +18,7 @@ export type HomeView = {
   type: PlanType;
   distributor: Distributor;
   generatedAt: number;
+  custom?: Custom; // rates the reader typed; empty means the network's typical rates
 };
 
 const cents = (c: number | null) => (c === null ? '' : `${c.toFixed(1)}c/kWh`);
@@ -70,10 +71,10 @@ function planPicker(v: HomeView): string {
   return `<form class="picker" method="get" action="/">
   <label>Your plan <select name="plan">${Object.entries(PLAN_TYPES).map(([k, l]) => opt(k, l, k === v.type)).join('')}</select></label>
   <label>Your network <select name="dist">${Object.entries(DISTRIBUTORS).map(([k, d]) => opt(k, d.label, k === v.distributor)).join('')}</select></label>
-  <label>Rate (c/kWh) <input name="rate" type="number" step="0.01" min="0" max="200" inputmode="decimal" autocomplete="off" value="${esc(v.plan.flatC)}"></label>
-  <label>Solar feed-in (c/kWh) <input name="fit" type="number" step="0.01" min="0" max="200" inputmode="decimal" autocomplete="off" value="${esc(v.plan.fitC)}"></label>
+  <label>Flat rate (c/kWh) <input name="rate" type="number" step="0.01" min="0" max="200" inputmode="decimal" autocomplete="off" value="${esc(v.custom?.rate ?? '')}" placeholder="${esc(v.plan.flatC)}"></label>
+  <label>Solar feed-in (c/kWh) <input name="fit" type="number" step="0.01" min="0" max="200" inputmode="decimal" autocomplete="off" value="${esc(v.custom?.fit ?? '')}" placeholder="${esc(v.plan.fitC)}"></label>
   <button type="submit">Show my times</button>
-  <p class="note">Typical rates for your network. Check your bill and adjust.</p>
+  <p class="note">Leave the rates empty to use typical ones for your network, or enter yours from your bill.</p>
 </form>
 <script>
 try {

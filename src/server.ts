@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { openDb } from './db.ts';
-import { loadMe } from './engine/config.ts';
+import { loadMeSafe } from './engine/config.ts';
 import { route, type Ctx } from './web/routes.ts';
 import { setAssetVersion } from './web/html.ts';
 import { createHash } from 'node:crypto';
@@ -25,7 +25,7 @@ for (const dir of ['', 'fonts']) {
 setAssetVersion(createHash('sha1').update(statics.get('/public/app.css')?.body ?? '').digest('hex').slice(0, 8));
 
 const db = openDb();
-const me = loadMe();
+const me = loadMeSafe();
 
 createServer((req, res) => {
   const chunks: Buffer[] = [];

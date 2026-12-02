@@ -26,8 +26,8 @@ const notFound = (): Res => ({ status: 404, headers: { 'content-type': 'text/pla
 
 function publicView(url: URL, ctx: Ctx): HomeView {
   const p = readPlanParams(url);
-  const key = `${p.type}|${p.distributor}|${p.plan.flatC}|${p.plan.fitC}`;
-  return views.get(key, ctx.now, () => buildView(ctx.db, ctx.now, p.plan, p.type, p.distributor));
+  const key = `${p.type}|${p.distributor}|${p.custom.rate}|${p.custom.fit}`;
+  return views.get(key, ctx.now, () => buildView(ctx.db, ctx.now, p.plan, p.type, p.distributor, undefined, p.custom));
 }
 
 function publicRoute(req: Req, ctx: Ctx): Res | null {

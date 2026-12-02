@@ -21,3 +21,11 @@ test('greenestHour picks the lowest-emissions cell', () => {
   const g = greenestHour(hourlyPattern(db, NOW, 90))!;
   assert.equal(g.hour, 13);
 });
+
+test('hourlyPattern samples half-hour marks only (cheap on the Pi)', () => {
+  const db = openDb(':memory:');
+  upsertGrid(db, [row(Date.UTC(2026, 11, 2, 2, 0), 1000, 1000), row(Date.UTC(2026, 11, 2, 2, 5), 9000, 0)]);
+  const p = hourlyPattern(db, NOW, 90);
+  assert.equal(p.length, 1);
+  assert.equal(p[0].n, 1);
+});

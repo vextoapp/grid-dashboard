@@ -4,7 +4,10 @@ import { adviceText, verdictLine, type HomeView } from './page-home.ts';
 
 export function renderEmbed(v: HomeView): string {
   const ev = v.windows.find((w) => w.appliance.id === 'byd') ?? v.windows[0];
-  const href = `https://grid.wattsweekly.com/?plan=${encodeURIComponent(v.type)}&dist=${encodeURIComponent(v.distributor)}`;
+  const q = new URLSearchParams({ plan: v.type, dist: v.distributor });
+  if (v.custom?.rate != null) q.set('rate', String(v.custom.rate));
+  if (v.custom?.fit != null) q.set('fit', String(v.custom.fit));
+  const href = `https://grid.wattsweekly.com/?${q}`;
   const body = `<div class="card">
   <p class="where">Canberra and NSW grid</p>
   <p class="verdict verdict-${v.verdict}">${esc(verdictLine(v))}</p>

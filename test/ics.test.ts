@@ -21,3 +21,7 @@ test('commas and semicolons in text are escaped', () => {
   const ics = buildIcs([{ appliance: { ...appliance, label: 'A, B; C' }, best: { start, end: start + 3_600_000, costC: null, gKwh: 1, typical: false } }], 'x');
   assert.ok(ics.includes('SUMMARY:Best time: A\\, B\\; C\r\n'));
 });
+
+test('calendar carries the data attribution', () => {
+  assert.ok(buildIcs([], "x").includes("X-WR-CALDESC:Data: Open Electricity (CC BY-NC 4.0)"));
+});

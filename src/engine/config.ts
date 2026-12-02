@@ -20,6 +20,16 @@ export function loadMe(path = process.env.GRID_ME ?? '/etc/grid-dashboard/me.jso
   return { ...me, plan: { ...me.plan, home: true } };
 }
 
+// For the web server: a broken private file is logged and ignored, so the public site keeps running.
+export function loadMeSafe(path?: string, log: (m: string) => void = console.error): Me | null {
+  try {
+    return loadMe(path);
+  } catch (e) {
+    log(`me.json ignored: ${(e as Error).message}`);
+    return null;
+  }
+}
+
 // The default appliances with Mohammad's overrides applied (e.g. his dishwasher's real power draw).
 export function myAppliances(me: Me): Appliance[] {
   return APPLIANCES.map((a) => ({ ...a, ...(me.appliances?.[a.id] ?? {}) }));

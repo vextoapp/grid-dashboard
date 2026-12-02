@@ -25,3 +25,8 @@ test('a valid choice is kept and rate overrides the flat rate', () => {
   assert.equal(p.plan.flatC, 29.5);
   assert.equal(p.plan.tou!.peakC, 60);
 });
+
+test('custom reports only the values the reader set', () => {
+  assert.deepEqual(read('?rate=28').custom, { rate: 28, fit: null });
+  assert.deepEqual(read('?rate=&fit=').custom, { rate: null, fit: null });
+});

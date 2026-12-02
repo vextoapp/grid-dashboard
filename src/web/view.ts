@@ -6,8 +6,9 @@ import { APPLIANCES, type Distributor } from '../engine/defaults.ts';
 import { newestGridTs } from '../store.ts';
 import type { Appliance, Plan, PlanType } from '../engine/types.ts';
 import type { HomeView } from './page-home.ts';
+import type { Custom } from './params.ts';
 
-export function buildView(db: DatabaseSync, now: number, plan: Plan, type: PlanType, distributor: Distributor, appliances: Appliance[] = APPLIANCES): HomeView {
+export function buildView(db: DatabaseSync, now: number, plan: Plan, type: PlanType, distributor: Distributor, appliances: Appliance[] = APPLIANCES, custom?: Custom): HomeView {
   const slots = buildSlots(db, now, plan);
   const live = liveNow(db, now);
   return {
@@ -20,6 +21,7 @@ export function buildView(db: DatabaseSync, now: number, plan: Plan, type: PlanT
     type,
     distributor,
     generatedAt: now,
+    custom,
   };
 }
 
