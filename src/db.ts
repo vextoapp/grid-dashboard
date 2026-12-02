@@ -1,0 +1,89 @@
+import { DatabaseSync } from 'node:sqlite';
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+
+// All timestamps are Unix epoch ms. *_end / slot_end columns are period-ending times.
+export function openDb(path = process.env.GRID_DB ?? 'data/grid.db'): DatabaseSync {
+  if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
+  const db = new DatabaseSync(path);
+  db.exec(`
+    PRAGMA journal_mode = WAL;
+    PRAGMA busy_timeout = 5000;
+
+    -- NSW1 actuals. mix is JSON {fueltech_group: MW}; emissions_t is tonnes over the interval.
+    CREATE TABLE IF NOT EXISTS grid_5m (
+      ts          INTEGER PRIMARY KEY,
+      price       REAL,
+      demand      REAL,
+      mix         TEXT,
+      emissions_t REAL
+    ) STRICT;
+
+    -- Latest AEMO pre-dispatch forecast per half-hour (period ending).
+    CREATE TABLE IF NOT EXISTS forecast_30m (
+      slot_end INTEGER PRIMARY KEY,
+      price    REAL,
+      demand   REAL,
+      solar_mw REAL,
+      wind_mw  REAL,
+      run      INTEGER
+    ) STRICT;
+
+    CREATE TABLE IF NOT EXISTS rooftop_30m (
+      slot_end INTEGER PRIMARY KEY,
+      mw       REAL
+    ) STRICT;
+
+    -- Open-Meteo global tilted irradiance, W/m² mean over the hour ending at ts.
+    CREATE TABLE IF NOT EXISTS weather_1h (
+      ts  INTEGER PRIMARY KEY,
+      gti REAL
+    ) STRICT;
+
+    -- SolaX readings: power in W, energy in kWh (totals are lifetime counters).
+    CREATE TABLE IF NOT EXISTS home_5m (
+      ts            INTEGER PRIMARY KEY,
+      pv_w          REAL,
+      feedin_w      REAL,
+      yield_today   REAL,
+      feedin_total  REAL,
+      consume_total REAL
+    ) STRICT;
+
+    CREATE TABLE IF NOT EXISTS recommendations (
+      day       TEXT NOT NULL,
+      appliance TEXT NOT NULL,
+      plan      TEXT NOT NULL,
+      start     INTEGER NOT NULL,
+      end       INTEGER NOT NULL,
+      cost_c    REAL,
+      g_kwh     REAL,
+      PRIMARY KEY (day, appliance, plan)
+    ) STRICT;
+
+    CREATE TABLE IF NOT EXISTS charges (
+      ts  INTEGER PRIMARY KEY,
+      kwh REAL NOT NULL
+    ) STRICT;
+
+    CREATE TABLE IF NOT EXISTS emails (
+      key     TEXT PRIMARY KEY,
+      sent_at INTEGER NOT NULL
+    ) STRICT;
+
+    CREATE TABLE IF NOT EXISTS meta (
+      key   TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    ) STRICT;
+  `);
+  return db;
+}
+
+export function getMeta(db: DatabaseSync, key: string): string | null {
+  const row = db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as { value: string } | undefined;
+  return row?.value ?? null;
+}
+
+export function setMeta(db: DatabaseSync, key: string, value: string): void {
+  db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, value);
+}
