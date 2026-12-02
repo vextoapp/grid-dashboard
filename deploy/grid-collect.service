@@ -15,5 +15,5 @@ TimeoutStartSec=120
 MemoryMax=100M
 NoNewPrivileges=true
 ProtectSystem=strict
-ReadWritePaths=/home/pi/grid-dashboard/data
+ReadWritePaths=/home/pi/grid-dashboard/data -/sys/class/leds/ACT
 PrivateTmp=true

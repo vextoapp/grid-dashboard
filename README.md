@@ -173,3 +173,15 @@ sudo systemctl enable --now grid-email.timer
 ```
 
 Without the Resend settings the job still stores recommendations and logs "not emailed".
+
+## The green LED
+
+The collector sets the Pi's onboard green LED (the ACT light) every 5 minutes: **steady** = good time to run things on
+your plan, **blinking** = okay, **off** = wait (or no data). No extra hardware. Allow the `pi` user to drive it:
+
+```bash
+sudo cp deploy/grid-led.conf /etc/tmpfiles.d/
+sudo systemd-tmpfiles --create /etc/tmpfiles.d/grid-led.conf
+```
+
+The LED then no longer flashes for SD-card activity.
