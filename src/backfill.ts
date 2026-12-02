@@ -13,7 +13,8 @@ let cursor = Number(getMeta(db, 'backfill:cursor') ?? now);
 for (let i = 0; i < 20 && cursor > oldest; i++) {
   const from = Math.max(oldest, cursor - 15 * DAY);
   try {
-    const rows = await fetchGrid30m(from, cursor, process.env.OE_KEY ?? '');
+    // grid_5m stores emissions as tonnes per 5 minutes; a 30-minute row holds six of those.
+    const rows = (await fetchGrid30m(from, cursor, process.env.OE_KEY ?? '')).map((r) => ({ ...r, emissionsT: r.emissionsT === null ? null : r.emissionsT / 6 }));
     upsertGrid(db, rows);
     console.log(`${new Date(from).toISOString().slice(0, 10)}: ${rows.length} rows`);
   } catch (e) {
