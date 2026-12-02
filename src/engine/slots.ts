@@ -9,9 +9,9 @@ const DAY = 86_400_000;
 const RENEWABLE = ['solar', 'wind', 'hydro', 'bioenergy', 'biomass'];
 const PERFORMANCE = 0.8; // panel output ÷ (size × irradiance/1000): heat, inverter and wiring losses
 
-type Actual = { ts: number; price: number | null; share: number; g: number | null; hydro: number };
+export type Actual = { ts: number; price: number | null; share: number; g: number | null; hydro: number };
 
-function actual(r: { ts: number; price: number | null; mix: string | null; emissions_t: number | null }): Actual | null {
+export function actual(r: { ts: number; price: number | null; mix: string | null; emissions_t: number | null }): Actual | null {
   const mix = JSON.parse(r.mix ?? '{}') as Record<string, number>;
   const total = Object.values(mix).reduce((x, v) => x + Math.max(0, v), 0);
   if (total <= 0) return null;
