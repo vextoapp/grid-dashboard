@@ -1,0 +1,60 @@
+// Writes collected rows and tracks when each source last ran (meta key `last:<source>`).
+import type { DatabaseSync } from 'node:sqlite';
+import { getMeta, setMeta } from './db.ts';
+import type { GridRow } from './sources/openelectricity.ts';
+import type { ForecastRow } from './sources/aemo.ts';
+import type { HomeRow } from './sources/solax.ts';
+
+// The timer fires every 5 minutes, a few seconds late at times; the slack keeps a 10-minute source on its slot.
+const SLACK = 30_000;
+
+export function due(db: DatabaseSync, source: string, everyMs: number, now: number): boolean {
+  const last = Number(getMeta(db, `last:${source}`) ?? 0);
+  return now - last >= everyMs - SLACK;
+}
+
+export function markRun(db: DatabaseSync, source: string, now: number): void {
+  setMeta(db, `last:${source}`, String(now));
+}
+
+export function newestGridTs(db: DatabaseSync): number | null {
+  return (db.prepare('SELECT max(ts) AS ts FROM grid_5m').get() as { ts: number | null }).ts;
+}
+
+function inTransaction(db: DatabaseSync, fn: () => void): void {
+  db.exec('BEGIN');
+  try {
+    fn();
+    db.exec('COMMIT');
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
+}
+
+export function upsertGrid(db: DatabaseSync, rows: GridRow[]): void {
+  const st = db.prepare(`INSERT INTO grid_5m (ts, price, demand, mix, emissions_t) VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(ts) DO UPDATE SET price = excluded.price, demand = excluded.demand, mix = excluded.mix, emissions_t = excluded.emissions_t`);
+  inTransaction(db, () => rows.forEach((r) => st.run(r.ts, r.price, r.demand, JSON.stringify(r.mix), r.emissionsT)));
+}
+
+export function upsertForecast(db: DatabaseSync, rows: ForecastRow[], run: number): void {
+  const st = db.prepare(`INSERT INTO forecast_30m (slot_end, price, demand, solar_mw, wind_mw, run) VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT(slot_end) DO UPDATE SET price = excluded.price, demand = excluded.demand, solar_mw = excluded.solar_mw, wind_mw = excluded.wind_mw, run = excluded.run`);
+  inTransaction(db, () => rows.forEach((r) => st.run(r.slotEnd, r.price, r.demand, r.solarMw, r.windMw, run)));
+}
+
+export function upsertRooftop(db: DatabaseSync, rows: { slotEnd: number; mw: number }[]): void {
+  const st = db.prepare('INSERT INTO rooftop_30m (slot_end, mw) VALUES (?, ?) ON CONFLICT(slot_end) DO UPDATE SET mw = excluded.mw');
+  inTransaction(db, () => rows.forEach((r) => st.run(r.slotEnd, r.mw)));
+}
+
+export function upsertWeather(db: DatabaseSync, rows: { ts: number; gti: number }[]): void {
+  const st = db.prepare('INSERT INTO weather_1h (ts, gti) VALUES (?, ?) ON CONFLICT(ts) DO UPDATE SET gti = excluded.gti');
+  inTransaction(db, () => rows.forEach((r) => st.run(r.ts, r.gti)));
+}
+
+export function insertHome(db: DatabaseSync, r: HomeRow): void {
+  db.prepare(`INSERT INTO home_5m (ts, pv_w, feedin_w, yield_today, feedin_total, consume_total) VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT(ts) DO NOTHING`).run(r.ts, r.pvW, r.feedinW, r.yieldToday, r.feedinTotal, r.consumeTotal);
+}
