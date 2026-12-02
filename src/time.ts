@@ -40,6 +40,11 @@ export function localMs(date: string, hhmm: string): number {
   return base - 10 * HOUR;
 }
 
+// Minutes since midnight for "HH:MM" ("24:00" gives 1440).
+export function hhmmMinutes(hhmm: string): number {
+  return Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+}
+
 export function slotStart(ms: number, minutes = 30): number {
   const size = minutes * 60_000;
   return Math.floor(ms / size) * size;

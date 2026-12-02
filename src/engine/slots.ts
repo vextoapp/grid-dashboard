@@ -2,7 +2,7 @@
 // value for that weekday and half-hour over the last 4 weeks of actuals.
 import type { DatabaseSync } from 'node:sqlite';
 import type { Live, Plan, Slot } from './types.ts';
-import { localParts, slotStart } from '../time.ts';
+import { hhmmMinutes, localParts, slotStart } from '../time.ts';
 
 const HALF = 1_800_000;
 const DAY = 86_400_000;
@@ -26,7 +26,7 @@ const median = (xs: number[]) => (xs.length ? [...xs].sort((a, b) => a - b)[Math
 
 function keyOf(ms: number): number {
   const p = localParts(ms);
-  return p.weekday * 48 + Number(p.hhmm.slice(0, 2)) * 2 + (Number(p.hhmm.slice(3, 5)) >= 30 ? 1 : 0);
+  return p.weekday * 48 + Math.floor(hhmmMinutes(p.hhmm) / 30);
 }
 
 export function liveNow(db: DatabaseSync, now: number): Live | null {

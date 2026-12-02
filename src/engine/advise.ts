@@ -1,21 +1,22 @@
 // Finds the best and worst run window for an appliance in the next 24 hours, and the verdict for "now".
 import type { Appliance, Live, Me, Plan, Slot, Verdict, Window } from './types.ts';
 import { costC } from './tariffs.ts';
-import { localParts } from '../time.ts';
+import { hhmmMinutes, localParts } from '../time.ts';
 
-const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+type Scored = Window & { score: number; tie: number };
+
 const ranksByEmissions = (plan: Plan) => plan.type === 'flat' || plan.type === 'green';
 
 function allowed(slot: Slot, a: Appliance): boolean {
-  const m = minutes(localParts(slot.start).hhmm);
-  const e = minutes(a.earliest);
-  const l = minutes(a.latest);
+  const m = hhmmMinutes(localParts(slot.start).hhmm);
+  const e = hhmmMinutes(a.earliest);
+  const l = hhmmMinutes(a.latest);
   return e < l ? m >= e && m + 30 <= l : m >= e || m + 30 <= l;
 }
 
-function windows(slots: Slot[], a: Appliance, plan: Plan): (Window & { score: number; tie: number })[] {
+function windows(slots: Slot[], a: Appliance, plan: Plan): Scored[] {
   const n = Math.ceil(a.hours * 2);
-  const out: (Window & { score: number; tie: number })[] = [];
+  const out: Scored[] = [];
   for (let i = 0; i + n <= slots.length; i++) {
     const block = slots.slice(i, i + n);
     if (!block.every((s) => allowed(s, a))) continue;
@@ -30,7 +31,7 @@ function windows(slots: Slot[], a: Appliance, plan: Plan): (Window & { score: nu
   return out;
 }
 
-const strip = ({ score: _s, tie: _t, ...w }: Window & { score: number; tie: number }): Window => w;
+const strip = ({ score: _s, tie: _t, ...w }: Scored): Window => w;
 
 export function bestWindow(slots: Slot[], a: Appliance, plan: Plan): Window | null {
   const w = windows(slots, a, plan).sort((x, y) => x.score - y.score || x.tie - y.tie)[0];
@@ -48,7 +49,9 @@ export function verdictNow(slots: Slot[], plan: Plan, loadKw: number, live: Live
   const score = (s: Slot) => (ranksByEmissions(plan) ? s.gKwh : (costC(plan, s, loadKw) ?? s.gKwh));
   const now = score(slots[0]);
   const below = slots.filter((s) => score(s) < now).length / slots.length;
-  return below < 1 / 3 ? 'good' : below >= 2 / 3 ? 'poor' : 'okay';
+  if (below < 1 / 3) return 'good';
+  if (below >= 2 / 3) return 'poor';
+  return 'okay';
 }
 
 // The BYD on a power point: hours from the energy to add. Away days (car at work) can only charge overnight.

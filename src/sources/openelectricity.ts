@@ -57,12 +57,18 @@ export function parseOeRooftop(json: unknown): { slotEnd: number; mw: number }[]
 
 const auth = (key: string): Record<string, string> => (key ? { authorization: `Bearer ${key}` } : {});
 
+// Generation + emissions by fuel group, then price + demand, for the same query window.
+async function fetchDataAndMarket(common: string, key: string): Promise<{ data: ReturnType<typeof parseOeData>; market: ReturnType<typeof parseOeMarket> }> {
+  const data = parseOeData(await getJson(`${OE_BASE}/data/network/NEM?metrics=power&metrics=emissions&secondary_grouping=fueltech_group&${common}`, auth(key)));
+  const market = parseOeMarket(await getJson(`${OE_BASE}/market/network/NEM?metrics=price&metrics=demand&${common}`, auth(key)));
+  return { data, market };
+}
+
 // Two calls: generation + emissions by fuel group, then price + demand. 5-minute data is limited to 8 days per call.
 export async function fetchGrid(sinceMs: number, key: string, now = Date.now()): Promise<GridRow[]> {
   const start = msToNemIso(Math.max(sinceMs, now - 7 * DAY));
   const common = `interval=5m&network_region=NSW1&primary_grouping=network_region&date_start=${start}`;
-  const data = parseOeData(await getJson(`${OE_BASE}/data/network/NEM?metrics=power&metrics=emissions&secondary_grouping=fueltech_group&${common}`, auth(key)));
-  const market = parseOeMarket(await getJson(`${OE_BASE}/market/network/NEM?metrics=price&metrics=demand&${common}`, auth(key)));
+  const { data, market } = await fetchDataAndMarket(common, key);
   const stamps = [...new Set([...data.keys(), ...market.keys()])].sort((a, b) => a - b);
   return stamps.map((ts) => ({
     ts,
@@ -81,8 +87,7 @@ export async function fetchRooftopForecast(key: string, now = Date.now()): Promi
 // Backfill: 30-minute history in chunks (Community limit is 16 days per 30m call).
 export async function fetchGrid30m(fromMs: number, toMs: number, key: string): Promise<GridRow[]> {
   const common = `interval=30m&network_region=NSW1&primary_grouping=network_region&date_start=${msToNemIso(fromMs)}&date_end=${msToNemIso(toMs)}`;
-  const data = parseOeData(await getJson(`${OE_BASE}/data/network/NEM?metrics=power&metrics=emissions&secondary_grouping=fueltech_group&${common}`, auth(key)));
-  const market = parseOeMarket(await getJson(`${OE_BASE}/market/network/NEM?metrics=price&metrics=demand&${common}`, auth(key)));
+  const { data, market } = await fetchDataAndMarket(common, key);
   return [...data.keys()].sort((a, b) => a - b).map((ts) => ({
     ts, price: market.get(ts)?.price ?? null, demand: market.get(ts)?.demand ?? null, mix: data.get(ts)!.mix, emissionsT: data.get(ts)!.emissionsT,
   }));

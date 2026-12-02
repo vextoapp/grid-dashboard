@@ -1,9 +1,8 @@
 // Cost of the next kWh an appliance draws in a slot, in c/kWh, for each plan type.
 import type { Plan, Slot } from './types.ts';
-import { localParts } from '../time.ts';
+import { hhmmMinutes, localParts } from '../time.ts';
 
-const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
-const within = (m: number, ranges: [string, string][]) => ranges.some(([a, b]) => m >= minutes(a) && m < minutes(b));
+const within = (m: number, ranges: [string, string][]) => ranges.some(([a, b]) => m >= hhmmMinutes(a) && m < hhmmMinutes(b));
 
 export function costC(plan: Plan, slot: Slot, loadKw: number): number | null {
   switch (plan.type) {
@@ -19,8 +18,10 @@ export function costC(plan: Plan, slot: Slot, loadKw: number): number | null {
     }
     case 'tou': {
       const t = plan.tou!;
-      const m = minutes(localParts(slot.start).hhmm);
-      return within(m, t.peak) ? t.peakC : within(m, t.shoulder) ? t.shoulderC : t.offpeakC;
+      const m = hhmmMinutes(localParts(slot.start).hhmm);
+      if (within(m, t.peak)) return t.peakC;
+      if (within(m, t.shoulder)) return t.shoulderC;
+      return t.offpeakC;
     }
     case 'wholesale':
       // $/MWh ÷ 10 = c/kWh, × 1.1 for GST, plus network and fees.
