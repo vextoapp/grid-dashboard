@@ -5,7 +5,8 @@ import type { Slot, Window } from '../engine/types.ts';
 
 const GOOD = [47, 143, 107]; // eucalyptus
 const POOR = [110, 92, 118]; // plum-grey
-const mixRgb = (t: number) => `rgb(${GOOD.map((g, i) => Math.round(g + (POOR[i] - g) * t)).join(',')})`;
+// t in [0, 1]: 0 is eucalyptus (best), 1 is plum-grey (worst).
+export const mixRgb = (t: number): string => `rgb(${GOOD.map((g, i) => Math.round(g + (POOR[i] - g) * t)).join(',')})`;
 
 // The 24-hour ribbon: one cell per half hour, coloured from greenest (eucalyptus) to dirtiest (plum-grey)
 // across the day, a wattle line for solar output, and a bracket over the best window.

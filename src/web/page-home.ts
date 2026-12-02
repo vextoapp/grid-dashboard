@@ -41,12 +41,15 @@ export function verdictLine(v: HomeView): string {
 export function adviceText(a: ApplianceAdvice): string {
   const b = a.best;
   if (!b) return 'No good window in the next 24 hours. Any time is about the same.';
-  const when = a.appliance.kind === 'delay'
-    ? `Set the delay start for ${fmtTime(b.start)}`
-    : a.appliance.kind === 'charge'
-      ? `Plug in at ${fmtTime(b.start)}, done by ${fmtTime(b.end)}`
-      : `Run it ${fmtRange(b.start, b.end)}, then ease off`;
-  return `${when}${b.typical ? ' (typical pattern, not forecast)' : ''}`;
+  const typical = b.typical ? ' (typical pattern, not forecast)' : '';
+  switch (a.appliance.kind) {
+    case 'delay':
+      return `Set the delay start for ${fmtTime(b.start)}${typical}`;
+    case 'charge':
+      return `Plug in at ${fmtTime(b.start)}, done by ${fmtTime(b.end)}${typical}`;
+    case 'climate':
+      return `Run it ${fmtRange(b.start, b.end)}, then ease off${typical}`;
+  }
 }
 
 function applianceRows(v: HomeView): string {

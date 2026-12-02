@@ -1,6 +1,7 @@
 // Patterns over the stored history: a weekday × hour heatmap of emissions, the greenest and cheapest hours,
 // and the honest answer to "is Canberra 100% renewable?".
 import { esc, layout, ATTRIBUTION } from './html.ts';
+import { mixRgb } from './chart.ts';
 import { cheapestHour, greenestHour, type Cell } from '../patterns.ts';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -18,8 +19,7 @@ function heatmap(cells: Cell[]): string {
       const c = at.get(d * 24 + h);
       if (!c) return '';
       const t = hi === lo ? 0 : (c.gKwh - lo) / (hi - lo);
-      const rgb = [47 + (110 - 47) * t, 143 + (92 - 143) * t, 107 + (118 - 107) * t].map(Math.round).join(',');
-      return `<rect x="${left + h * cw}" y="${top + r * ch}" width="${cw - 2}" height="${ch - 2}" fill="rgb(${rgb})"><title>${esc(`${DAYS[d]} ${hourLabel(h)}: ${Math.round(c.gKwh)} g CO₂/kWh`)}</title></rect>`;
+      return `<rect x="${left + h * cw}" y="${top + r * ch}" width="${cw - 2}" height="${ch - 2}" fill="${mixRgb(t)}"><title>${esc(`${DAYS[d]} ${hourLabel(h)}: ${Math.round(c.gKwh)} g CO₂/kWh`)}</title></rect>`;
     }).join('');
     return label + cellsSvg;
   }).join('');
