@@ -2,8 +2,7 @@
 // A new zip every 30 minutes; one 12 MB CSV inside. DATETIME is the period end, in NEM time.
 import { getBuffer, getText } from '../http.ts';
 import { nemToMs } from '../time.ts';
-import { unzipSingle } from '../zip.ts';
-import { scanMms } from '../mms.ts';
+import { scanMms, scanMmsZipStream } from '../mms.ts';
 
 const DIR = 'https://nemweb.com.au/Reports/Current/PredispatchIS_Reports/';
 export type ForecastRow = { slotEnd: number; price: number; demand: number; solarMw: number; windMw: number };
@@ -13,9 +12,13 @@ export function parseNemwebIndex(html: string): string[] {
   return [...new Set(links)].sort();
 }
 
-export function parsePredispatch(csv: Buffer): ForecastRow[] {
-  const nsw = (r: Record<string, string>) => r.REGIONID === 'NSW1' && r.INTERVENTION === '0';
-  const t = scanMms(csv, { 'PREDISPATCH,REGION_PRICES': nsw, 'PREDISPATCH,REGION_SOLUTION': nsw });
+const nsw = (r: Record<string, string>) => r.REGIONID === 'NSW1' && r.INTERVENTION === '0';
+const WANT = { 'PREDISPATCH,REGION_PRICES': nsw, 'PREDISPATCH,REGION_SOLUTION': nsw };
+
+export const parsePredispatch = (csv: Buffer): ForecastRow[] => toRows(scanMms(csv, WANT));
+export const parsePredispatchZip = async (zip: Buffer): Promise<ForecastRow[]> => toRows(await scanMmsZipStream(zip, WANT));
+
+function toRows(t: Record<string, Record<string, string>[]>): ForecastRow[] {
   const solution = new Map(t['PREDISPATCH,REGION_SOLUTION'].map((r) => [r.DATETIME, r]));
   const num = (s: string | undefined) => (s ? Number(s) : 0);
   const rows: ForecastRow[] = [];
@@ -30,5 +33,5 @@ export function parsePredispatch(csv: Buffer): ForecastRow[] {
 export async function fetchPredispatch(): Promise<ForecastRow[]> {
   const latest = parseNemwebIndex(await getText(DIR)).filter((u) => /PUBLIC_PREDISPATCHIS_/.test(u)).at(-1);
   if (!latest) throw new Error('No pre-dispatch file listed');
-  return parsePredispatch(unzipSingle(await getBuffer(latest)));
+  return parsePredispatchZip(await getBuffer(latest));
 }

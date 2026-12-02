@@ -48,3 +48,10 @@ test('scanMms keeps wanted NSW1 rows of both tables, by column name', () => {
 test('unzipSingle refuses output beyond the size cap', () => {
   assert.throws(() => unzipSingle(zip, 100), /larger than/);
 });
+
+test('streaming scan gives the same rows as the in-memory scan, in small chunks', async () => {
+  const { scanMmsZipStream } = await import('../src/mms.ts');
+  const want = { 'PREDISPATCH,REGION_PRICES': nsw, 'PREDISPATCH,REGION_SOLUTION': nsw };
+  const streamed = await scanMmsZipStream(zip, want, 64); // 64-byte chunks split lines mid-way
+  assert.deepEqual(streamed, scanMms(csv, want));
+});

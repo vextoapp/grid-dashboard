@@ -70,3 +70,8 @@ test('parsePredispatch skips rows with an empty price', () => {
   assert.equal(rows.length, 2);
   assert.ok(rows.every((r) => r.price !== 0));
 });
+
+test('parsePredispatchZip streams the zip to the same rows', async () => {
+  const { parsePredispatchZip } = await import('../src/sources/aemo.ts');
+  assert.deepEqual(await parsePredispatchZip(fx('predispatch-mini.zip')), parsePredispatch(fx('predispatch-mini.csv')));
+});
