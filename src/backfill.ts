@@ -8,7 +8,9 @@ const DAY = 86_400_000;
 const db = openDb();
 const now = Date.now();
 const oldest = now - 365 * DAY;
-let cursor = Number(getMeta(db, 'backfill:cursor') ?? now);
+// Start below the live 5-minute data, so 30-minute averages never overwrite it.
+const oldestLive = (db.prepare('SELECT min(ts) AS ts FROM grid_5m').get() as { ts: number | null }).ts;
+let cursor = Number(getMeta(db, 'backfill:cursor') ?? Math.min(oldestLive ?? now, now - DAY));
 
 for (let i = 0; i < 20 && cursor > oldest; i++) {
   const from = Math.max(oldest, cursor - 15 * DAY);

@@ -35,11 +35,25 @@ export function liveNow(db: DatabaseSync, now: number): Live | null {
   if (!r || now - r.ts > 30 * 60_000) return null;
   const a = actual(r);
   if (!a) return null;
-  return { ts: r.ts, price: r.price, renewShare: a.share, gKwh: a.g ?? 0, mix: JSON.parse(r.mix) };
+  // Emissions can land a little after power; use the last known intensity until they do.
+  let g = a.g;
+  if (g === null) {
+    const prev = db.prepare('SELECT ts, price, mix, emissions_t FROM grid_5m WHERE emissions_t IS NOT NULL AND ts >= ? ORDER BY ts DESC LIMIT 1').get(now - 3_600_000) as
+      { ts: number; price: number | null; mix: string; emissions_t: number } | undefined;
+    g = prev ? (actual(prev)?.g ?? null) : null;
+  }
+  if (g === null) return null;
+  return { ts: r.ts, price: r.price, renewShare: a.share, gKwh: g, mix: JSON.parse(r.mix) };
 }
 
-export function buildSlots(db: DatabaseSync, now: number, plan: Plan): Slot[] {
-  const s0 = slotStart(now);
+type History = { k: number; byKey: Map<number, Actual[]>; hydroByHalf: Map<number, number[]>; overall: { price: number | null; share: number; g: number } };
+
+// The 4-week history is the slow part (thousands of rows), so it's computed once per half-hour per database.
+const historyCache = new WeakMap<DatabaseSync, { s0: number; h: History }>();
+
+function history(db: DatabaseSync, now: number, s0: number): History {
+  const hit = historyCache.get(db);
+  if (hit && hit.s0 === s0) return hit.h;
   const rows = db.prepare('SELECT ts, price, mix, emissions_t FROM grid_5m WHERE ts >= ? ORDER BY ts').all(now - 28 * DAY) as
     { ts: number; price: number | null; mix: string; emissions_t: number | null }[];
   const actuals = rows.map(actual).filter((a): a is Actual => a !== null);
@@ -60,6 +74,14 @@ export function buildSlots(db: DatabaseSync, now: number, plan: Plan): Slot[] {
     share: mean(actuals.map((a) => a.share)) ?? 0,
     g: mean(actuals.flatMap((a) => (a.g === null ? [] : [a.g]))) ?? k,
   };
+  const h = { k, byKey, hydroByHalf, overall };
+  historyCache.set(db, { s0, h });
+  return h;
+}
+
+export function buildSlots(db: DatabaseSync, now: number, plan: Plan): Slot[] {
+  const s0 = slotStart(now);
+  const { k, byKey, hydroByHalf, overall } = history(db, now, s0);
 
   const forecast = new Map((db.prepare('SELECT slot_end, price, demand, solar_mw, wind_mw FROM forecast_30m WHERE slot_end > ?').all(s0) as
     { slot_end: number; price: number; demand: number; solar_mw: number; wind_mw: number }[]).map((r) => [r.slot_end, r]));

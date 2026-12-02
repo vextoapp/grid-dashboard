@@ -22,10 +22,12 @@ function windows(slots: Slot[], a: Appliance, plan: Plan): Scored[] {
     if (!block.every((s) => allowed(s, a))) continue;
     const costs = block.map((s) => costC(plan, s, a.kw));
     const cost = costs.every((c) => c !== null) ? (costs as number[]).reduce((x, c) => x + c, 0) / n : null;
+    // A cost-ranked plan can't compare a window it has no price for, so leave it out.
+    if (cost === null && !ranksByEmissions(plan)) continue;
     const g = block.reduce((x, s) => x + s.gKwh, 0) / n;
     out.push({
       start: block[0].start, end: block[n - 1].end, costC: cost, gKwh: g, typical: block.some((s) => s.typical),
-      score: ranksByEmissions(plan) || cost === null ? g : cost, tie: g,
+      score: cost === null || ranksByEmissions(plan) ? g : cost, tie: g,
     });
   }
   return out;
@@ -46,9 +48,14 @@ export function worstWindow(slots: Slot[], a: Appliance, plan: Plan): Window | n
 // Where "now" ranks among the next 24 hours: cheapest third is good, dearest third is poor.
 export function verdictNow(slots: Slot[], plan: Plan, loadKw: number, live: Live | null): Verdict {
   if (!live || slots.length === 0) return 'unknown';
-  const score = (s: Slot) => (ranksByEmissions(plan) ? s.gKwh : (costC(plan, s, loadKw) ?? s.gKwh));
-  const now = score(slots[0]);
-  const below = slots.filter((s) => score(s) < now).length / slots.length;
+  // Rank by cost among the priced slots; if now has no price, rank by emissions instead (never mix the two).
+  const byCost = !ranksByEmissions(plan) && costC(plan, slots[0], loadKw) !== null;
+  const scores = slots.flatMap((s) => {
+    const v = byCost ? costC(plan, s, loadKw) : s.gKwh;
+    return v === null ? [] : [v];
+  });
+  const now = scores[0];
+  const below = scores.filter((v) => v < now).length / scores.length;
   if (below < 1 / 3) return 'good';
   if (below >= 2 / 3) return 'poor';
   return 'okay';

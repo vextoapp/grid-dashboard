@@ -63,3 +63,10 @@ test('parseSolax reads power in W and energy in kWh; failure is null', () => {
   assert.equal(s.ts, Date.UTC(2026, 11, 2, 2, 5)); // 13:05 AEDT
   assert.equal(parseSolax({ success: false, code: 103 }), null);
 });
+
+test('parsePredispatch skips rows with an empty price', () => {
+  const csv = fx('predispatch-mini.csv').toString('latin1').replace(/(D,PREDISPATCH,REGION_PRICES,2,2026120228,1,NSW1,01,0,)124\.7,/, '$1,');
+  const rows = parsePredispatch(Buffer.from(csv, 'latin1'));
+  assert.equal(rows.length, 2);
+  assert.ok(rows.every((r) => r.price !== 0));
+});

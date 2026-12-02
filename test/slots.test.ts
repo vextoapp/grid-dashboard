@@ -58,3 +58,20 @@ test('liveNow: newest row, or null when older than 30 minutes', () => {
   assert.ok(live.renewShare > 0 && live.gKwh > 0);
   assert.equal(liveNow(db, NOW + 3_600_000), null);
 });
+
+test('liveNow uses the last known intensity when the newest row has no emissions yet', () => {
+  const db = seed();
+  upsertGrid(db, [{ ts: NOW - 60_000, price: 50, demand: 8000, mix: { coal: 5000, solar: 3000, wind: 500, hydro: 400 }, emissionsT: null }]);
+  const live = liveNow(db, NOW)!;
+  assert.equal(live.ts, NOW - 60_000);
+  assert.ok(live.gKwh > 100);
+});
+
+test('history (typical values) is computed once per half-hour and reused', () => {
+  const db = seed();
+  const typicalPrice = () => buildSlots(db, NOW, plan).find((s) => s.typical)!.price;
+  const before = typicalPrice();
+  db.exec('UPDATE grid_5m SET price = price + 1000');
+  assert.equal(typicalPrice(), before); // same half-hour: cached
+  assert.notEqual(buildSlots(db, NOW + HALF, plan).find((s) => s.typical)!.price, before); // next half-hour: recomputed
+});

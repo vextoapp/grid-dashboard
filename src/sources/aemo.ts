@@ -21,7 +21,7 @@ export function parsePredispatch(csv: Buffer): ForecastRow[] {
   const rows: ForecastRow[] = [];
   for (const p of t['PREDISPATCH,REGION_PRICES']) {
     const s = solution.get(p.DATETIME);
-    if (!s) continue;
+    if (!s || !p.RRP || !s.TOTALDEMAND) continue; // an empty field would read as a free half-hour
     rows.push({ slotEnd: nemToMs(p.DATETIME), price: num(p.RRP), demand: num(s.TOTALDEMAND), solarMw: num(s.SS_SOLAR_UIGF), windMw: num(s.SS_WIND_UIGF) });
   }
   return rows.sort((a, b) => a.slotEnd - b.slotEnd);

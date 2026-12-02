@@ -59,3 +59,13 @@ test('bydAppliance: away days charge overnight, hours from kWh and charger', () 
   assert.equal(wed.kw, 2.3);
   assert.equal(bydAppliance(me, 4).earliest, '00:00');
 });
+
+test('wholesale: windows without a price are never ranked against priced ones', () => {
+  const s = slots((i) => 100 + i);
+  for (let i = 30; i < 48; i++) s[i].price = null; // no price data later in the day
+  const worst = worstWindow(s, anytime(1), wholesale)!;
+  assert.ok(worst.costC !== null);
+  assert.equal(worst.end <= s[29].end, true);
+  // now is the cheapest priced slot, so the verdict is good despite unpriced slots
+  assert.equal(verdictNow(s, wholesale, 2, live), 'good');
+});

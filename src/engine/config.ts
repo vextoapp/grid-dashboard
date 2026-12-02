@@ -12,6 +12,11 @@ export function loadMe(path = process.env.GRID_ME ?? '/etc/grid-dashboard/me.jso
   }
   const me = JSON.parse(raw) as Me;
   if (!me.plan || !me.byd) throw new Error(`${path}: needs "plan" and "byd"`);
+  if (!(me.byd.chargerKw > 0) || !(me.byd.kwhToAdd > 0)) throw new Error(`${path}: byd.chargerKw and byd.kwhToAdd must be above 0`);
+  for (const [id, a] of Object.entries(me.appliances ?? {})) {
+    if (a.kw !== undefined && !(a.kw > 0)) throw new Error(`${path}: appliances.${id}.kw must be above 0`);
+    if (a.hours !== undefined && !(a.hours > 0)) throw new Error(`${path}: appliances.${id}.hours must be above 0`);
+  }
   return { ...me, plan: { ...me.plan, home: true } };
 }
 
