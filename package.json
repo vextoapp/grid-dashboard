@@ -1,0 +1,22 @@
+{
+  "name": "grid-dashboard",
+  "version": "1.0.0",
+  "description": "When to run big appliances on the NSW/ACT grid: live grid, forecasts and home solar",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.6"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node --disable-warning=ExperimentalWarning dist/server.js",
+    "collect": "node --disable-warning=ExperimentalWarning dist/collect.js",
+    "backfill": "node --disable-warning=ExperimentalWarning dist/backfill.js",
+    "email": "node --disable-warning=ExperimentalWarning dist/email.js",
+    "test": "node --disable-warning=ExperimentalWarning --test \"test/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}
