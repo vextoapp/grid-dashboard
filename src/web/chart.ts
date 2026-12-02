@@ -10,7 +10,7 @@ const mixRgb = (t: number) => `rgb(${GOOD.map((g, i) => Math.round(g + (POOR[i] 
 // The 24-hour ribbon: one cell per half hour, coloured from greenest (eucalyptus) to dirtiest (plum-grey)
 // across the day, a wattle line for solar output, and a bracket over the best window.
 export function dayRibbon(slots: Slot[], best: Window | null, rank: (s: Slot) => number): string {
-  const W = 960, cellW = W / slots.length, H = 120, top = 26, cellH = 64;
+  const W = 960, cellW = W / slots.length, H = 136, top = 40, cellH = 64;
   const scores = slots.map(rank);
   const lo = Math.min(...scores), hi = Math.max(...scores);
   const t = (v: number) => (hi === lo ? 0 : (v - lo) / (hi - lo));
@@ -23,7 +23,7 @@ export function dayRibbon(slots: Slot[], best: Window | null, rank: (s: Slot) =>
   const ticks = slots.flatMap((s, i) => {
     const hhmm = localParts(s.start).hhmm;
     return hhmm.endsWith(':00') && Number(hhmm.slice(0, 2)) % 3 === 0
-      ? [`<text x="${(i * cellW).toFixed(1)}" y="${top + cellH + 20}" class="tick">${esc(fmtTime(s.start).replace(':00', ''))}</text>`]
+      ? [`<text x="${(i * cellW).toFixed(1)}" y="${top + cellH + 30}" class="tick">${esc(fmtTime(s.start).replace(':00', ''))}</text>`]
       : [];
   }).join('');
   let bracket = '';
@@ -76,6 +76,7 @@ export function mixBars(mix: Record<string, number>): string {
   if (total <= 0) return '';
   return `<ul class="mix">${rows.map(([k, mw]) => {
     const pct = (mw / total) * 100;
-    return `<li><span class="mix-name">${esc(NAMES[k] ?? k)}</span><span class="mix-bar"><span class="${RENEWABLE.has(k) ? (k === 'solar' ? 'is-solar' : 'is-renew') : 'is-fossil'}" style="width:${pct.toFixed(1)}%"></span></span><span class="mix-val">${Math.round(pct)}%</span></li>`;
+    const cls = k === 'solar' ? 'is-solar' : RENEWABLE.has(k) ? 'is-renew' : k === 'battery' ? 'is-storage' : 'is-fossil';
+    return `<li><span class="mix-name">${esc(NAMES[k] ?? k)}</span><span class="mix-bar"><span class="${cls}" style="width:${pct.toFixed(1)}%"></span></span><span class="mix-val">${Math.round(pct)}%</span></li>`;
   }).join('')}</ul>`;
 }

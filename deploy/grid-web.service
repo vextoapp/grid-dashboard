@@ -1,0 +1,23 @@
+# Grid Dashboard web server for grid.wattsweekly.com (public) and grid.vexto.app (private).
+[Unit]
+Description=Grid Dashboard web server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/grid-dashboard
+EnvironmentFile=-/etc/grid-dashboard/env
+Environment=PORT=3001 HOST=127.0.0.1 GRID_ME=/etc/grid-dashboard/me.json
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning --max-semi-space-size=1 dist/server.js
+Restart=always
+RestartSec=5
+MemoryMax=100M
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/home/pi/grid-dashboard/data
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

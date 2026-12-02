@@ -5,3 +5,4 @@ me.json
 .env*
 .superpowers/
 *.db
+.claude/launch.json

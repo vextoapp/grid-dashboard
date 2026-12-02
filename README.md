@@ -110,3 +110,42 @@ sudo systemctl start grid-backfill && journalctl -u grid-backfill -n 30 --no-pag
 Check it: `journalctl -u grid-collect -n 20 --no-pager` shows one line per source each run.
 
 **Updates:** `./deploy.sh` (pull, build, restart; warns when a unit file changed).
+
+## Web server and going public
+
+`src/server.ts` serves both hostnames on `127.0.0.1:3001` (`grid-web.service`). It routes by the `Host` header:
+
+| Host | Who | Serves |
+|---|---|---|
+| `grid.wattsweekly.com` | anyone | `/`, `/patterns`, `/embed`, `/api/now.json`, `/calendar.ics`; `Cache-Control: public, max-age=60`; private paths are 404 |
+| `grid.vexto.app` | Mohammad (Cloudflare Access) | `/` → `/me`, plus everything public; `Cache-Control: private, no-store`, `noindex` |
+| anything else (localhost) | development | treated as private; use `http://public.localhost:3001` to preview the public site |
+
+Query parameters for the public pages: `plan` (`flat-solar`, `flat`, `tou`, `wholesale`, `green`), `dist` (`evoenergy`,
+`ausgrid`, `endeavour`, `essential`), `rate` and `fit` (c/kWh, 0–200). The calendar feed also takes `appliance`
+(`byd`, `dishwasher`, `washer`, `cool`, `heat`), e.g. `https://grid.wattsweekly.com/calendar.ics?plan=tou&dist=ausgrid&appliance=dishwasher`.
+
+**1. Start the web server on the Pi:**
+
+```bash
+sudo cp deploy/grid-web.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now grid-web
+curl -s -H 'Host: grid.wattsweekly.com' http://127.0.0.1:3001/ | head -5
+```
+
+**2. Add both hostnames to the existing tunnel.** Cloudflare dashboard → Zero Trust → Networks → Tunnels → the
+`vexto-pulse` tunnel → Published application routes → add:
+- subdomain `grid`, domain `wattsweekly.com`, service `http://127.0.0.1:3001`
+- subdomain `grid`, domain `vexto.app`, service `http://127.0.0.1:3001`
+
+**3. Cache the public site at the edge.** `wattsweekly.com` zone → Caching → Cache Rules → create: hostname equals
+`grid.wattsweekly.com` → Eligible for cache, Edge TTL "Use cache-control header if present". HTML is then served
+from Cloudflare for up to 60 seconds, so a traffic spike barely reaches the Pi.
+
+**4. Lock the private site.** Zero Trust → Access → Applications → Add → Self-hosted: domain `grid.vexto.app` (whole
+host, no path), policy "Allow" with only your email address (one-time PIN). Check from a private window:
+`grid.vexto.app` asks you to log in; `grid.wattsweekly.com` doesn't.
+
+**Memory.** Measure on the Pi after a day of use: `ps -o rss= -C node` per service. The web server should stay under
+about 70 MB (it measured 79 MB on macOS, which reads higher than the Pi).
