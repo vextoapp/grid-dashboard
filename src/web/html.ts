@@ -19,10 +19,13 @@ ${opts.description ? `<meta name="description" content="${esc(opts.description)}
 ${opts.canonical ? `<link rel="canonical" href="${esc(opts.canonical)}">` : ''}
 ${opts.noindex ? '<meta name="robots" content="noindex">' : ''}
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f6f8f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#18242b" media="(prefers-color-scheme: dark)">
 <link rel="preload" href="/public/fonts/playfair-display-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/public/app.css?v=${assetVersion}">
 </head>
 <body${opts.bodyClass ? ` class="${esc(opts.bodyClass)}"` : ''}>
+${opts.bodyClass === 'embed' ? '' : '<a class="skip" href="#main">Skip to the advice</a>'}
 ${body}
 </body>
 </html>`;

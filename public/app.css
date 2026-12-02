@@ -36,11 +36,15 @@ body {
   font: 400 1rem/1.55 Inter, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
-h1, h2, h3 { margin: 0; }
+h1, h2, h3 { margin: 0; text-wrap: balance; }
 h2 { font-size: 1.15rem; font-weight: 600; margin: 2.5rem 0 0.75rem; }
 h3 { font-size: 1rem; font-weight: 600; }
 p { margin: 0.25rem 0; }
 a { color: var(--good); text-underline-offset: 0.15em; }
+a:hover { text-decoration-thickness: 2px; }
+a, button, select, input { touch-action: manipulation; }
+.skip { position: absolute; left: 1rem; top: -3rem; padding: 0.5rem 0.75rem; background: var(--ink); color: var(--paper); border-radius: 4px; }
+.skip:focus { top: 0.5rem; }
 :focus-visible { outline: 3px solid var(--solar); outline-offset: 2px; }
 
 .where, .live, .note, figcaption, .detail, footer { color: var(--muted); }
@@ -99,6 +103,7 @@ figcaption { font-size: 0.85rem; margin-top: 0.5rem; max-width: 70ch; }
   align-self: end; font: 600 1rem Inter, system-ui, sans-serif; min-height: 2.5rem;
   color: #fff; background: var(--good); border: 0; border-radius: 4px; padding: 0.5rem 1rem; cursor: pointer;
 }
+.picker button:hover { filter: brightness(0.9); }
 .picker .note { grid-column: 1 / -1; font-size: 0.85rem; }
 
 .chart { width: 100%; max-width: 44rem; height: auto; display: block; margin: 0.5rem 0 1.25rem; }

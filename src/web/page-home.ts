@@ -70,8 +70,8 @@ function planPicker(v: HomeView): string {
   return `<form class="picker" method="get" action="/">
   <label>Your plan <select name="plan">${Object.entries(PLAN_TYPES).map(([k, l]) => opt(k, l, k === v.type)).join('')}</select></label>
   <label>Your network <select name="dist">${Object.entries(DISTRIBUTORS).map(([k, d]) => opt(k, d.label, k === v.distributor)).join('')}</select></label>
-  <label>Rate (c/kWh) <input name="rate" type="number" step="0.01" min="0" max="200" inputmode="decimal" value="${esc(v.plan.flatC)}"></label>
-  <label>Solar feed-in (c/kWh) <input name="fit" type="number" step="0.01" min="0" max="200" inputmode="decimal" value="${esc(v.plan.fitC)}"></label>
+  <label>Rate (c/kWh) <input name="rate" type="number" step="0.01" min="0" max="200" inputmode="decimal" autocomplete="off" value="${esc(v.plan.flatC)}"></label>
+  <label>Solar feed-in (c/kWh) <input name="fit" type="number" step="0.01" min="0" max="200" inputmode="decimal" autocomplete="off" value="${esc(v.plan.fitC)}"></label>
   <button type="submit">Show my times</button>
   <p class="note">Typical rates for your network. Check your bill and adjust.</p>
 </form>
@@ -87,7 +87,8 @@ try {
 export function heatingCard(plan: Plan, slot: Slot | undefined): string {
   if (!slot) return '';
   const rate = costC(plan, slot, 1) ?? plan.flatC;
-  const perHour = (kwElec: number) => `$${((kwElec * rate) / 100).toFixed(2)}`;
+  const aud = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' });
+  const perHour = (kwElec: number) => aud.format((kwElec * rate) / 100);
   return `<section class="heating">
   <h2>Heating: what an hour costs</h2>
   <p>For the same 2 kW of warmth at today's rate (${esc(cents(rate))}):</p>
@@ -113,7 +114,7 @@ export function renderHome(v: HomeView): string {
   <h1 class="verdict verdict-${v.verdict}">${esc(verdictLine(v))}</h1>
   ${liveLine ? `<p class="live">${esc(liveLine)}</p>` : ''}
 </header>
-<main>
+<main id="main">
   <figure class="day">
     ${dayRibbon(v.slots, best, rankFor(v.plan))}
     <figcaption>Next 24 hours for your plan. Green is better, plum is worse; the yellow line is solar output.${typicalCount ? ` Faded cells use the typical pattern, not a forecast.` : ''}</figcaption>
