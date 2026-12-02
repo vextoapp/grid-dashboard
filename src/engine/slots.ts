@@ -123,7 +123,7 @@ export function buildSlots(db: DatabaseSync, now: number, plan: Plan): Slot[] {
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
 // weather_1h values are means over the hour ending at ts, so each sits at ts − 30 min. Linear in between.
-function irradiance(rows: { ts: number; gti: number }[], at: number): number {
+export function irradiance(rows: { ts: number; gti: number }[], at: number): number {
   const pts = rows.map((r) => ({ t: r.ts - HALF, v: r.gti }));
   for (let i = 0; i + 1 < pts.length; i++) {
     const a = pts[i], b = pts[i + 1];
