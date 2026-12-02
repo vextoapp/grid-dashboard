@@ -10,7 +10,7 @@ User=pi
 WorkingDirectory=/home/pi/grid-dashboard
 EnvironmentFile=-/etc/grid-dashboard/env
 Environment=GRID_ME=/etc/grid-dashboard/me.json
-ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning dist/email.js
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning --max-semi-space-size=1 dist/email.js
 TimeoutStartSec=120
 MemoryMax=100M
 NoNewPrivileges=true
