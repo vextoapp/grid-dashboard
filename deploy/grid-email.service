@@ -1,0 +1,19 @@
+# Grid Dashboard evening email: tomorrow's best times (daily) and the week's summary (Sundays).
+[Unit]
+Description=Grid Dashboard evening email
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=pi
+WorkingDirectory=/home/pi/grid-dashboard
+EnvironmentFile=-/etc/grid-dashboard/env
+Environment=GRID_ME=/etc/grid-dashboard/me.json
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning dist/email.js
+TimeoutStartSec=120
+MemoryMax=100M
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/home/pi/grid-dashboard/data
+PrivateTmp=true

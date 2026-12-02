@@ -1,0 +1,11 @@
+# 18:00 every day in the Pi's time zone (Australia/Sydney, as for Vexto Pulse). Not Persistent: a "tomorrow"
+# email sent at 3 am after a reboot would be more confusing than a missed one.
+[Unit]
+Description=Grid Dashboard evening email at 18:00
+
+[Timer]
+OnCalendar=*-*-* 18:00:00
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

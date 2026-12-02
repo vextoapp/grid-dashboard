@@ -149,3 +149,27 @@ host, no path), policy "Allow" with only your email address (one-time PIN). Chec
 
 **Memory.** Measure on the Pi after a day of use: `ps -o rss= -C node` per service. The web server should stay under
 about 70 MB (it measured 79 MB on macOS, which reads higher than the Pi).
+
+## Your private page and emails
+
+`grid.vexto.app/me` (needs `/etc/grid-dashboard/me.json`) shows your solar (live from SolaX, or estimated), today's
+import, export and net cost, the next 24 hours for your plan, an **I charged the BYD now** button, and the proof:
+savings per logged charge compared with plugging in at 6 pm, forecast accuracy, and what a 5, 10 or 13.5 kWh battery
+would save (after 30 days of inverter data).
+
+Every day at 18:00 `grid-email.timer` stores tomorrow's best windows (for the accuracy check) and emails them to you;
+on Sundays it also sends the week's summary. Add to `/etc/grid-dashboard/env`:
+
+```
+RESEND_API_KEY=re_...           # sending access only, restricted to vexto.app (the Vexto Pulse key works)
+GRID_EMAIL_TO=you@example.com
+GRID_EMAIL_FROM=Grid Dashboard <grid@vexto.app>
+```
+
+```bash
+sudo cp deploy/grid-email.service deploy/grid-email.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now grid-email.timer
+```
+
+Without the Resend settings the job still stores recommendations and logs "not emailed".
