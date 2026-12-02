@@ -1,0 +1,7 @@
+node_modules/
+dist/
+data/
+me.json
+.env*
+.superpowers/
+*.db
