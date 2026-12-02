@@ -54,3 +54,28 @@ test('hostile query values are escaped in the page', () => {
 test('public.localhost previews the public site locally', () => {
   assert.equal(get('public.localhost:3001', '/').headers['cache-control'], 'public, max-age=60');
 });
+
+const me = { plan: { type: 'flat-solar' as const, flatC: 31.5, fitC: 7, networkC: 0, solarKw: 6.6, baseLoadKw: 0.5, home: true }, byd: { kwhToAdd: 8, chargerKw: 2.3, away: [] } };
+const post = (host: string, origin: string, c: Ctx) =>
+  route({ method: 'POST', host, url: new URL(`https://${host}/me/charge`), headers: { origin }, body: 'kwh=6' }, c);
+
+test('charge logging: private host only, same-origin only', async () => {
+  const { privateRoute } = await import('../src/web/routes-private.ts');
+  const c = { ...ctx(), me };
+  const call = (host: string, origin: string) => route({ method: 'POST', host, url: new URL(`https://${host}/me/charge`), headers: { origin }, body: 'kwh=6' }, c, privateRoute);
+  assert.equal(call('grid.wattsweekly.com', 'https://grid.wattsweekly.com').status, 404);
+  assert.equal(call('grid.vexto.app', 'https://evil.example').status, 403);
+  const ok = call('grid.vexto.app', 'https://grid.vexto.app');
+  assert.equal(ok.status, 303);
+  assert.equal(ok.headers.location, '/me');
+  assert.equal((c.db.prepare('SELECT kwh FROM charges').get() as { kwh: number }).kwh, 6);
+  void post;
+});
+
+test('/me renders on the private host', async () => {
+  const { privateRoute } = await import('../src/web/routes-private.ts');
+  const r = route({ method: 'GET', host: 'grid.vexto.app', url: new URL('https://grid.vexto.app/me'), headers: {} }, { ...ctx(), me }, privateRoute);
+  assert.equal(r.status, 200);
+  assert.match(String(r.body), /I charged the BYD/);
+  assert.match(String(r.body), /inverter not connected/);
+});

@@ -22,7 +22,7 @@ export type HomeView = {
 };
 
 const cents = (c: number | null) => (c === null ? '' : `${c.toFixed(1)}c/kWh`);
-const rankFor = (plan: Plan) => (s: Slot) =>
+export const rankFor = (plan: Plan) => (s: Slot) =>
   plan.type === 'flat' || plan.type === 'green' ? s.gKwh : (costC(plan, s, 2) ?? s.gKwh);
 
 export function verdictLine(v: HomeView): string {
@@ -53,7 +53,7 @@ export function adviceText(a: ApplianceAdvice): string {
   }
 }
 
-function applianceRows(v: HomeView): string {
+export function applianceRows(v: HomeView): string {
   return v.windows.map((a) => {
     const b = a.best, w = a.worst;
     const detail = b ? [b.costC !== null ? `about ${cents(b.costC)}` : '', `${Math.round(b.gKwh)} g CO₂/kWh`].filter(Boolean).join(', ') : '';

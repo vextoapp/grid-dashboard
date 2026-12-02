@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { openDb } from './db.ts';
 import { loadMeSafe } from './engine/config.ts';
 import { route, type Ctx } from './web/routes.ts';
+import { privateRoute } from './web/routes-private.ts';
 import { setAssetVersion } from './web/html.ts';
 import { createHash } from 'node:crypto';
 
@@ -42,6 +43,7 @@ createServer((req, res) => {
       const out = route(
         { method: req.method ?? 'GET', host, url, headers: req.headers as Record<string, string | undefined>, body: Buffer.concat(chunks).toString('utf8') },
         { db, now: Date.now(), statics, me },
+        privateRoute,
       );
       res.writeHead(out.status, out.headers);
       res.end(req.method === 'HEAD' ? undefined : out.body);
