@@ -35,12 +35,13 @@
   show('power-flow');
 
   // CSS highlights on hover and focus; a tap marks the band for phones.
-  const flow = card.querySelector('.flow');
-  flow?.addEventListener('click', (e) => {
+  // There are two flows (phone and wide layouts; CSS shows one), each with its own highlight and tab stop.
+  const flows = card.querySelectorAll('.flow');
+  flows.forEach((flow) => flow.addEventListener('click', (e) => {
     const band = e.target.closest('.band');
     flow.querySelectorAll('.band.hl').forEach((b) => b !== band && b.classList.remove('hl'));
     band?.classList.toggle('hl');
-  });
+  }));
 
   // Stations become buttons that fill the panel under the map.
   const info = card.querySelector('.stn-info');
@@ -69,7 +70,7 @@
     pick(best);
   });
   rove([...card.querySelectorAll('.map [tabindex]')]); // stations, arrows and the rooftop patch
-  rove([...card.querySelectorAll('.flow .band')]);
+  flows.forEach((flow) => rove([...flow.querySelectorAll('.band')]));
   stations.forEach((stn) => {
     stn.setAttribute('role', 'button');
     stn.addEventListener('keydown', (e) => {

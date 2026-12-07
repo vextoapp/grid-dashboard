@@ -45,7 +45,7 @@ export function powerCard(v: HomeView): string {
     </div>
     <div class="view" id="power-flow">
       <h3 class="view-title">How it flows</h3>
-      ${flowSvg(p)}${flowTable(p)}
+      ${flowSvg(p)}${flowSvg(p, 'wide')}${flowTable(p)}
     </div>
     <div class="view" id="power-map">
       <h3 class="view-title">Where it’s made</h3>

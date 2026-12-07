@@ -179,8 +179,14 @@ figcaption { font-size: 0.85rem; margin-top: 0.5rem; max-width: 70ch; }
 .f-other { color: var(--f-other); }
 .f-nsw { color: var(--ink); }
 
-/* "How it flows": 320-wide viewBox with 14-unit labels, so they stay 11 px or more down to 252 px wide */
+/* "How it flows": 320-wide viewBox with 14-unit labels, so they stay 11 px or more down to 252 px wide.
+   From 48rem the 720-wide layout takes over and fills the card; its cap keeps 14-unit labels near 16 px. */
 .flow { display: block; width: 100%; max-width: 24rem; height: auto; overflow: visible; }
+.flow-wide { display: none; max-width: 52rem; }
+@media (min-width: 48rem) {
+  .flow { display: none; }
+  .flow-wide { display: block; }
+}
 .flow text { font-size: 14px; fill: var(--ink); }
 .flow .nsw-lbl { font-weight: 600; }
 .flow .off-lbl { fill: var(--muted); }
@@ -188,7 +194,7 @@ figcaption { font-size: 0.85rem; margin-top: 0.5rem; max-width: 70ch; }
 .flow .bar { fill: var(--ink); }
 .flow .stream { fill: currentColor; fill-opacity: 0.3; }
 .flow .f-nsw .stream { fill-opacity: 0.1; }
-.flow .off-band { fill: currentColor; fill-opacity: 0.15; stroke: currentColor; stroke-width: 1; stroke-dasharray: 4 3; }
+.flow .off-band { fill: currentColor; fill-opacity: 0.12; stroke: currentColor; stroke-opacity: 0.8; stroke-width: 1; stroke-dasharray: 4 3; }
 .flow .band { outline: none; }
 .flow .band:focus-visible .stream, .flow .band:focus-visible .off-band { stroke: var(--ink); stroke-width: 1.5; }
 .flow:has(.band:is(:hover, :focus-visible, .hl)) .band:not(:hover, :focus-visible, .hl) { opacity: 0.35; }

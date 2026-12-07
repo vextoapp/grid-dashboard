@@ -34,6 +34,10 @@ function bands(svg: string): Map<string, string> {
 // The visible label text of a band (not its hover title), lines joined with spaces.
 const visibleText = (band: string) =>
   band.replace(/<title>[\s\S]*?<\/title>/g, '').replace(/<\/tspan>/g, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+const offRect = (band: string) => {
+  const [, x, y, w, h] = /<rect class="off-band" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/.exec(band)!;
+  return { x: Number(x), y: Number(y), w: Number(w), h: Number(h) };
+};
 const nodeHeight = (band: string) => Number(/<rect class="node"[^>]* height="([\d.]+)"/.exec(band)![1]);
 
 test('one band per source and sink with labels', () => {
@@ -82,24 +86,49 @@ test('switched-off band only when present', () => {
   assert.equal(visibleText(both.get('wind-off')!), 'switched off: 75 MW');
   // Same scale as the bands that reach NSW.
   const perMw = nodeHeight(both.get('coal')!) / 4281;
-  assert.ok(Math.abs(nodeHeight(both.get('solar-off')!) / 1520 - perMw) / perMw < 0.02);
+  assert.ok(Math.abs(offRect(both.get('solar-off')!).h / 1520 - perMw) / perMw < 0.02);
 });
 
-test('fits a 320-wide viewBox without labels overflowing', () => {
+// The switched-off band's own lane, in both layouts: no solid end cap, a gap under its source, ending before any bend.
+for (const size of ['narrow', 'wide'] as const) {
+  test(`${size}: switched-off solar has its own lane, clear of the solar band and short of NSW`, () => {
+    const svg = flowSvg(withOff({ solarMw: 1520, windMw: 75 }), size);
+    const b = bands(svg);
+    const off = offRect(b.get('solar-off')!);
+    assert.doesNotMatch(b.get('solar-off')!, /class="node"/, 'no solid cap, so it does not read as running power');
+    const solar = /<rect class="node" x="0" y="([\d.]+)" width="\d+" height="([\d.]+)"/.exec(b.get('solar')!)!;
+    assert.ok(off.y >= Number(solar[1]) + Number(solar[2]) + 4, 'a visible gap under the solar band');
+    const bendStart = Math.min(...[...svg.matchAll(/<path class="stream" d="M0 [\d.]+H([\d.]+)C/g)].map((m) => Number(m[1])));
+    assert.ok(off.x + off.w < bendStart, 'ends before the bands bend towards NSW');
+    const [, lx, ly] = /<tspan x="([\d.]+)" y="([\d.]+)">/.exec(b.get('solar-off')!)!;
+    if (size === 'wide') {
+      assert.ok(Number(lx) > off.x + off.w, 'label beside the band');
+      assert.ok(Number(ly) > off.y && Number(ly) < off.y + off.h + 16, 'label level with the band');
+    } else assert.ok(Number(ly) > off.y + off.h, 'label under the band');
+  });
+}
+
+for (const [size, width] of [['narrow', 320], ['wide', 720]] as const) test(`fits a ${width}-wide viewBox without labels overflowing`, () => {
   const p = withOff({ solarMw: 400, windMw: 120 });
   p.sinks = [...p.sinks, { key: 'export', label: 'To South Australia', mw: 60, neighbour: 'South Australia' }];
-  const svg = flowSvg(p);
+  const svg = flowSvg(p, size);
   const [, w, h] = /viewBox="0 0 (\d+) ([\d.]+)"/.exec(svg)!;
-  assert.equal(Number(w), 320);
+  assert.equal(Number(w), width);
   const est = (s: string) => s.length * 14 * 0.6; // 14-unit text, generous average glyph width
   const spans = [...svg.matchAll(/<tspan x="([\d.]+)" y="([\d.]+)">([^<]*)<\/tspan>/g)];
   assert.ok(spans.length > 10);
   for (const [, x, y, text] of spans) {
-    assert.ok(Number(x) + est(text) <= 320, `"${text}" overflows`);
+    assert.ok(Number(x) + est(text) <= width, `"${text}" overflows`);
     assert.ok(Number(y) <= Number(h), `"${text}" below the picture`);
   }
   assert.equal(visibleText(bands(svg).get('import-south-australia')!), 'From South Australia 620 MW');
   assert.equal(visibleText(bands(svg).get('export-south-australia')!), 'To South Australia 60 MW');
+});
+
+test('the wide layout is marked for CSS and keeps one tab stop', () => {
+  const svg = flowSvg(BASE, 'wide');
+  assert.match(svg, /^<svg class="flow flow-wide" viewBox="0 0 720 [\d.]+" role="group" aria-labelledby="power-summary">/);
+  assert.equal((svg.match(/tabindex="0"/g) ?? []).length, 1);
 });
 
 test('table lists the same numbers', () => {
