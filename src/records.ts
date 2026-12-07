@@ -1,5 +1,7 @@
 // "This year on the grid": four records worked out from the stored history (about a year of 30-minute rows,
-// then 5-minute rows). One streaming pass over the rows, so memory stays flat on the Pi.
+// then 5-minute rows). A year of 5-minute rows is about 105k, too many to parse in JS once an hour on the Pi, so:
+// negative-price hours are summed in SQL over every row, and the renewable-share records read only the rows on the
+// half hour (as patterns.ts does), at most 17.5k a year, so the greenest moment is to the nearest half hour.
 import type { DatabaseSync } from 'node:sqlite';
 import { actual } from './engine/slots.ts';
 import { hourlyPattern } from './patterns.ts';
@@ -7,7 +9,7 @@ import { esc } from './web/html.ts';
 import { fmtDay, fmtTime, localMs, localParts } from './time.ts';
 
 export type Records = {
-  greenest: { ts: number; share: number } | null; // past 365 days
+  greenest: { ts: number; share: number } | null; // past 365 days, on the half hour
   vsLastYear: { month: string; points: number } | null; // null until 13 months of data
   greenestDayThisMonth: { day: number; share: number } | null;
   negativeHours: number; // past 365 days; 30m rows count 0.5 h, 5m rows 1/12 h
@@ -19,9 +21,19 @@ const HALF = 1_800_000;
 const FIVE = 300_000;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-type Mean = { sum: number; w: number };
-const add = (m: Mean, share: number, w: number) => { m.sum += share * w; m.w += w; };
-const mean = (m: Mean) => (m.w > 0 ? m.sum / m.w : null);
+type Mean = { sum: number; n: number };
+const add = (m: Mean, share: number) => { m.sum += share; m.n++; };
+const mean = (m: Mean) => (m.n > 0 ? m.sum / m.n : null);
+
+// Each row lasts until the next one (up to 30 minutes), which tells 30-minute rows from 5-minute rows. SQLite walks
+// the primary key in order, and only numbers go through the window. An empty mix ('{}') is not a reading, as in actual().
+function negativeHours(db: DatabaseSync, from: number): number {
+  const r = db.prepare(`SELECT SUM(MIN(COALESCE(next, ts + ${FIVE}) - ts, ${HALF})) AS ms FROM (
+      SELECT ts, negative, LEAD(ts) OVER (ORDER BY ts) AS next FROM (
+        SELECT ts, price < 0 AND mix != '{}' AS negative FROM grid_5m WHERE ts >= ? AND mix IS NOT NULL))
+    WHERE negative`).get(from) as { ms: number | null };
+  return (r.ms ?? 0) / 3_600_000;
+}
 
 export function yearRecords(db: DatabaseSync, now: number): Records {
   const yearAgo = now - 365 * DAY;
@@ -35,29 +47,23 @@ export function yearRecords(db: DatabaseSync, now: number): Records {
   const haveLastYear = first !== null && first <= lastStart + DAY;
 
   let greenest: Records['greenest'] = null;
-  let negMs = 0;
-  const thisMonth: Mean = { sum: 0, w: 0 };
-  const lastMonth: Mean = { sum: 0, w: 0 };
+  const thisMonth: Mean = { sum: 0, n: 0 };
+  const lastMonth: Mean = { sum: 0, n: 0 };
   const days = new Map<string, Mean>();
 
-  // Each row lasts until the next one (up to 30 minutes), which tells 30-minute rows from 5-minute rows.
-  const rows = db.prepare(`SELECT ts, price, mix, emissions_t, LEAD(ts) OVER (ORDER BY ts) AS next
-    FROM grid_5m WHERE ts >= ? AND mix IS NOT NULL ORDER BY ts`).iterate(Math.min(yearAgo, lastStart)) as
-    Iterable<{ ts: number; price: number | null; mix: string; emissions_t: number | null; next: number | null }>;
+  const rows = db.prepare(`SELECT ts, price, mix, emissions_t FROM grid_5m
+    WHERE ts >= ? AND ts % ${HALF} = 0 AND mix IS NOT NULL ORDER BY ts`).iterate(Math.min(yearAgo, lastStart)) as
+    Iterable<{ ts: number; price: number | null; mix: string; emissions_t: number | null }>;
   for (const r of rows) {
     const a = actual(r);
     if (!a) continue;
-    const w = r.next === null ? FIVE : Math.min(r.next - r.ts, HALF);
-    if (r.ts >= yearAgo) {
-      if (!greenest || a.share > greenest.share) greenest = { ts: r.ts, share: a.share };
-      if (r.price !== null && r.price < 0) negMs += w;
-    }
+    if (r.ts >= yearAgo && (!greenest || a.share > greenest.share)) greenest = { ts: r.ts, share: a.share };
     if (r.ts >= monthStart) {
-      add(thisMonth, a.share, w);
+      add(thisMonth, a.share);
       const date = localParts(r.ts).date;
-      add(days.get(date) ?? days.set(date, { sum: 0, w: 0 }).get(date)!, a.share, w);
+      add(days.get(date) ?? days.set(date, { sum: 0, n: 0 }).get(date)!, a.share);
     } else if (haveLastYear && r.ts >= lastStart && r.ts < lastEnd) {
-      add(lastMonth, a.share, w);
+      add(lastMonth, a.share);
     }
   }
 
@@ -71,7 +77,7 @@ export function yearRecords(db: DatabaseSync, now: number): Records {
     greenest,
     vsLastYear: cur !== null && prev !== null ? { month: MONTHS[mo - 1], points: (cur - prev) * 100 } : null,
     greenestDayThisMonth,
-    negativeHours: negMs / 3_600_000,
+    negativeHours: negativeHours(db, yearAgo),
     greenestHour: typicalGreenestHour(db, now),
   };
 }

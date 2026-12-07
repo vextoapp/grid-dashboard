@@ -101,3 +101,25 @@ test('strip handles an empty database', () => {
   assert.match(html, /0 hours/);
   assert.doesNotMatch(html, /NaN|undefined|null/);
 });
+
+test('a full year of 5-minute rows is read at half-hour resolution, so the hourly pass stays bounded', () => {
+  const db = openDb(':memory:');
+  const st = db.prepare('INSERT INTO grid_5m (ts, price, mix, emissions_t) VALUES (?, ?, ?, ?)');
+  db.exec('BEGIN');
+  let negative = 0;
+  for (let ts = NOW - 365 * DAY + 5 * MIN; ts <= NOW; ts += 5 * MIN) {
+    const price = ts % (2 * 3_600_000) === 0 ? -10 : 40; // one 5-minute row in every 2 hours is negative
+    if (price < 0) negative++;
+    st.run(ts, price, JSON.stringify({ coal: 5000, solar: 1000 + (ts % 86_400_000) / 60_000 }), 400);
+  }
+  db.exec('COMMIT');
+  const parse = JSON.parse;
+  let parses = 0;
+  JSON.parse = (...a: Parameters<typeof JSON.parse>) => { parses++; return parse(...a); };
+  let r: Records;
+  try { r = yearRecords(db, NOW); } finally { JSON.parse = parse; }
+  // 105k rows a year; only the 17.5k half-hour rows (plus the 90-day weekly pattern's 4.3k) are parsed in JS.
+  assert.ok(parses <= 365 * 48 + 90 * 48 + 10, `${parses} mixes parsed`);
+  assert.ok(Math.abs(r.negativeHours - negative / 12) < 1e-9); // still counted from every 5-minute row
+  assert.ok(r.greenest && r.greenestDayThisMonth);
+});
