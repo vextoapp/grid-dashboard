@@ -8,6 +8,7 @@ output from a SolaX inverter, and works out the best window for each appliance o
 - Private: `grid.vexto.app` (behind Cloudflare Access: Mohammad's own plan, solar and savings)
 
 Data: Open Electricity (CC BY-NC 4.0), AEMO, Open-Meteo. Non-commercial use only.
+Map outline: Natural Earth admin-1 boundaries (public domain), simplified by `scripts/make-outline.mjs`.
 
 ## How it works
 

@@ -200,6 +200,25 @@ figcaption { font-size: 0.85rem; margin-top: 0.5rem; max-width: 70ch; }
 .flow:has(.band:is(:hover, :focus-visible)) .band:not(:hover, :focus-visible) { opacity: 0.35; }
 @media (prefers-reduced-motion: no-preference) { .flow .band { transition: opacity 0.15s; } }
 
+/* "Where it's made": 320-wide viewBox with 14-unit labels, so they stay 11 px or more down to 252 px wide */
+.map { display: block; width: 100%; max-width: 30rem; height: auto; }
+.map text { font-size: 14px; fill: var(--ink); paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+.map .near { fill: color-mix(in srgb, var(--ink) 3%, var(--card)); }
+.map .land { fill: color-mix(in srgb, var(--ink) 6%, var(--card)); stroke: color-mix(in srgb, var(--ink) 35%, var(--card)); stroke-width: 1; stroke-linejoin: round; }
+.map .act { fill: none; stroke: color-mix(in srgb, var(--ink) 35%, var(--card)); stroke-width: 0.75; stroke-dasharray: 2 2; }
+.map .roof-stop { stop-color: var(--f-rooftop); }
+.map .leader { fill: none; stroke: var(--muted); stroke-width: 0.75; }
+.map .roof .leader { stroke: var(--f-rooftop); stroke-width: 1; }
+@media (min-width: 40rem) { .map text { font-size: 11px; } }
+.map .arrow polygon { fill: currentColor; }
+.map .hit { fill: transparent; }
+.map .dot { fill: currentColor; fill-opacity: 0.8; stroke: var(--card); stroke-width: 0.75; }
+.map .dot.off { fill: none; stroke: currentColor; stroke-width: 1.25; }
+.map :is(.stn, .arrow, .roof) { outline: none; }
+.map .stn:is(:hover, :focus-visible) .dot { fill-opacity: 1; stroke: var(--ink); stroke-width: 2; }
+.map .arrow:focus-visible polygon { stroke: var(--ink); stroke-width: 1.5; }
+.map .roof:focus-visible ellipse { stroke: var(--ink); stroke-width: 1; }
+
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
   overflow: hidden; clip-path: inset(50%); white-space: nowrap;
