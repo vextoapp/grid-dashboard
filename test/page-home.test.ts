@@ -38,6 +38,7 @@ const view = (over: Partial<HomeView> = {}): HomeView => ({
   distributor: 'evoenergy',
   generatedAt: T0,
   picture: PIC,
+  records: { greenest: { ts: T0, share: 0.87 }, vsLastYear: null, greenestDayThisMonth: { day: 4, share: 0.8 }, negativeHours: 212, greenestHour: 13 },
   stations: [{ name: 'Bayswater', fuel: 'coal', lat: -32.39, lng: 150.95, capacityMw: 2640, mw: 1820 }],
   ...over,
 });

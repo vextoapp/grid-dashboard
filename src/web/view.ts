@@ -6,9 +6,19 @@ import { APPLIANCES, type Distributor } from '../engine/defaults.ts';
 import { newestGridTs } from '../store.ts';
 import { buildPicture } from '../engine/picture.ts';
 import { stationsFor } from './map.ts';
+import { yearRecords, type Records } from '../records.ts';
 import type { Appliance, Plan, PlanType } from '../engine/types.ts';
 import type { HomeView } from './page-home.ts';
 import type { Custom } from './params.ts';
+
+// The year's records change slowly and cost a pass over a year of rows, so one entry is kept for an hour (not per plan).
+let recordsCache: { db: DatabaseSync; at: number; v: Records } | null = null;
+export function cachedRecords(db: DatabaseSync, now: number): Records {
+  if (recordsCache && recordsCache.db === db && now - recordsCache.at < 3_600_000 && now >= recordsCache.at) return recordsCache.v;
+  const v = yearRecords(db, now);
+  recordsCache = { db, at: now, v };
+  return v;
+}
 
 export function buildView(db: DatabaseSync, now: number, plan: Plan, type: PlanType, distributor: Distributor, appliances: Appliance[] = APPLIANCES, custom?: Custom): HomeView {
   const slots = buildSlots(db, now, plan);
@@ -26,6 +36,7 @@ export function buildView(db: DatabaseSync, now: number, plan: Plan, type: PlanT
     custom,
     picture: buildPicture(db, now),
     stations: stationsFor(db),
+    records: cachedRecords(db, now),
   };
 }
 

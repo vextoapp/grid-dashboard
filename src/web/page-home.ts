@@ -2,6 +2,7 @@
 import { dollars, esc, layout } from './html.ts';
 import { dayRibbon, lineChart } from './chart.ts';
 import { powerCard } from './power-card.ts';
+import { recordsStrip, type Records } from '../records.ts';
 import { PLAN_TYPES, type Custom } from './params.ts';
 import { DISTRIBUTORS, type Distributor } from '../engine/defaults.ts';
 import { costC } from '../engine/tariffs.ts';
@@ -24,6 +25,7 @@ export type HomeView = {
   custom?: Custom; // rates the reader typed; empty means the network's typical rates
   picture: Picture | null; // what NSW is running on now; null until the collector has a grid row with a mix
   stations: Station[];
+  records: Records;
 };
 
 const cents = (c: number | null) => (c === null ? '' : `${c.toFixed(1)}c/kWh`);
@@ -137,6 +139,7 @@ export function renderHome(v: HomeView): string {
     ${lineChart([{ label: 'Emissions', values: v.slots.map((s) => Math.round(s.gKwh)), unit: 'g CO₂/kWh' }], labels)}
   </section>
   ${heatingCard(v.plan, v.slots[0])}
+  ${recordsStrip(v.records)}
 </main>`;
   return layout('Grid right now', body, {
     description: 'When to charge the car or run the dishwasher, washing machine or aircon on the Canberra and NSW grid.',
