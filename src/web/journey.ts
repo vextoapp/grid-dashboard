@@ -32,7 +32,7 @@ function status(t: number | null, everyMs: number, now: number, verb = 'fetched'
 
 // `id` marks the full dot inside a step; the short copy on a step's heading has none.
 const dot = (s: Status, id?: string) =>
-  `<span class="dot dot-${s.state}"${id ? ` data-source="${esc(id)}"` : ''}>${esc(s.text)}</span>`;
+  `<span class="live-dot live-dot-${s.state}"${id ? ` data-source="${esc(id)}"` : ''}>${esc(s.text)}</span>`;
 
 const live = (label: string, html: string) => `<p class="live-line"><span class="live-label">${esc(label)}:</span> ${html}</p>`;
 

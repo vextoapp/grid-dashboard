@@ -281,13 +281,13 @@ details[open] > summary .step-icon { color: var(--card); background: var(--ink);
 .live-label { color: var(--muted); }
 
 /* Live dots: the words carry the meaning, the colour backs it up. */
-.dot { display: inline-flex; align-items: baseline; gap: 0.35rem; font-size: 0.85rem; font-weight: 600; }
-.dot::before { content: ""; flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: currentColor; }
-.dot-ok { color: var(--good); }
-.dot-late { color: var(--amber-ink); }
-.dot-none { color: var(--muted); font-weight: 400; }
+.live-dot { display: inline-flex; align-items: baseline; gap: 0.35rem; font-size: 0.85rem; font-weight: 600; }
+.live-dot::before { content: ""; flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: currentColor; }
+.live-dot-ok { color: var(--good); }
+.live-dot-late { color: var(--amber-ink); }
+.live-dot-none { color: var(--muted); font-weight: 400; }
 @media (prefers-reduced-motion: no-preference) {
-  .dot-ok::before { animation: pulse 2.4s ease-in-out infinite; }
+  .live-dot-ok::before { animation: pulse 2.4s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: 0.35; } }
 }
 .journey > h3 { margin: 1.75rem 0 0.4rem; }

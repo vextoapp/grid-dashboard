@@ -10,7 +10,7 @@ const FRESH: Fresh = { grid: NOW - 3 * MIN, dispatch: NOW - MIN, aemo: NOW - 12 
 
 // The dot line for one source, by its data-source attribute.
 const dot = (html: string, source: string) => {
-  const m = new RegExp(`<span class="dot dot-(\\w+)" data-source="${source}">([^<]*)</span>`).exec(html);
+  const m = new RegExp(`<span class="live-dot live-dot-(\\w+)" data-source="${source}">([^<]*)</span>`).exec(html);
   assert.ok(m, `no dot for ${source}`);
   return { state: m[1], text: m[2] };
 };
@@ -54,7 +54,7 @@ test('never-run source says not yet', () => {
 test('the Pi step shows the newest successful collection', () => {
   const html = dataJourney(FRESH, NOW);
   assert.deepEqual(dot(html, 'pi'), { state: 'ok', text: 'online, last collected 1 minute ago' });
-  assert.match(html, /<summary>[^]*?A Raspberry Pi[^]*?<span class="dot dot-ok">online<\/span>[^]*?<\/summary>/);
+  assert.match(html, /<summary>[^]*?A Raspberry Pi[^]*?<span class="live-dot live-dot-ok">online<\/span>[^]*?<\/summary>/);
 });
 
 test('copy has no unexplained jargon', () => {
