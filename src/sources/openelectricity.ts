@@ -145,7 +145,7 @@ export async function fetchGrid30m(fromMs: number, toMs: number, key: string): P
 }
 
 export type Facility = { code: string; name: string; fuel: string; lat: number; lng: number; capacityMw: number; duids: string[] };
-type OeUnit = { code: string; fueltech_id: string | null; status_id?: string | null; dispatch_type?: string | null; capacity_registered: number | null };
+type OeUnit = { code: string; fueltech_id: string | null; status_id?: string | null; dispatch_type?: string | null; capacity_registered: number | null; capacity_maximum?: number | null };
 type OeFacility = { code: string; name: string; location: { lat: number; lng: number } | null; units?: OeUnit[] };
 
 // Map groups: batteries (either direction) are `battery`, pumped hydro is `hydro`, rooftop never appears as a facility.
@@ -157,19 +157,25 @@ const facilityGroup = (tech: string | null): string =>
 const generates = (u: OeUnit): boolean =>
   (u.status_id ?? 'operating') === 'operating' && u.dispatch_type !== 'LOAD' && u.fueltech_id !== 'pumps' && u.fueltech_id !== 'battery_charging';
 
+// The most a unit can send to the grid: its registered size, capped by its maximum (solar farms and batteries register more than they can export).
+const gridMw = (u: OeUnit): number => Math.min(u.capacity_registered ?? 0, u.capacity_maximum ?? Infinity);
+
 // One entry per power station that has a numeric location; its fuel is that of its largest generating unit.
 // A code seen before is skipped (the first one wins), since the table is keyed on it.
 export function parseOeFacilities(json: unknown): Facility[] {
   const out: Facility[] = [];
   const seen = new Set<string>();
   for (const f of (json as { data?: OeFacility[] }).data ?? []) {
-    const units = (f.units ?? []).filter(generates);
+    const all = f.units ?? [];
+    // A battery is listed as one bidirectional unit plus its discharging and charging halves; count it once.
+    const hasBattery = all.some((u) => u.fueltech_id === 'battery');
+    const units = all.filter((u) => generates(u) && !(hasBattery && u.fueltech_id === 'battery_discharging'));
     if (!Number.isFinite(f.location?.lat) || !Number.isFinite(f.location?.lng) || !units.length || seen.has(f.code)) continue;
     seen.add(f.code);
     const largest = units.reduce((a, b) => ((b.capacity_registered ?? 0) > (a.capacity_registered ?? 0) ? b : a));
     out.push({
       code: f.code, name: f.name, fuel: facilityGroup(largest.fueltech_id), lat: f.location!.lat, lng: f.location!.lng,
-      capacityMw: units.reduce((n, x) => n + (x.capacity_registered ?? 0), 0), duids: units.map((x) => x.code),
+      capacityMw: units.reduce((n, x) => n + gridMw(x), 0), duids: units.map((x) => x.code),
     });
   }
   return out;
