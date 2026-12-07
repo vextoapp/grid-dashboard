@@ -139,8 +139,7 @@ function rooftop(mw: number, taken: Box[]): Drawn {
 const running = (s: Station) => s.mw !== null && Math.round(s.mw) > 0;
 const radius = (mw: number) => Math.max(R_MIN, Math.sqrt(mw) * R_PER_ROOT_MW);
 
-// Only the first (largest) station is a tab stop; grid.js moves it with the arrow keys.
-function station(s: Station, i: number): string {
+function station(s: Station): string {
   const [x, y] = project(s.lat, s.lng);
   const on = running(s);
   const fuel = FUEL_WORDS[s.fuel] ?? s.fuel;
@@ -148,7 +147,7 @@ function station(s: Station, i: number): string {
     : `${mwText(s.mw!)} now${s.capacityMw > 0 ? `, ${Math.round((s.mw! / s.capacityMw) * 100)}% of its maximum` : ''}`;
   const name = `${s.name}, ${fuel}, ${now}`;
   const r = on ? radius(s.mw!) : R_OFF;
-  return `<g class="stn ${fuelClass(s.fuel)}" tabindex="${i === 0 ? 0 : -1}" role="img" aria-label="${esc(name)}"><title>${esc(name)}</title>`
+  return `<g class="stn ${fuelClass(s.fuel)}" tabindex="-1" role="img" aria-label="${esc(name)}"><title>${esc(name)}</title>`
     + `<circle class="hit" cx="${f(x)}" cy="${f(y)}" r="${HIT_R}"/>`
     + `<circle class="dot${on ? '' : ' off'}" cx="${f(x)}" cy="${f(y)}" r="${f(r)}"/></g>`;
 }
@@ -172,10 +171,12 @@ export function mapSvg(p: Picture, stations: Station[]): string {
   });
   const names = top.map(({ s, x, y, r }) => placeLabel(s.name, x, y, r, taken));
 
+  // One tab stop: the first focusable item in DOM order (rooftop, arrow or station); grid.js moves it with the arrow keys.
+  const shapes = (drawn.map((d) => d.shape).join('') + byOutput.map(station).join('')).replace('tabindex="-1"', 'tabindex="0"');
   return `<svg class="map" viewBox="0 0 ${VIEW_W} ${VIEW_H}" role="group" aria-labelledby="power-summary">`
     + `<defs><radialGradient id="map-roof"><stop offset="0" class="roof-stop" stop-opacity="0.55"/><stop offset="1" class="roof-stop" stop-opacity="0"/></radialGradient></defs>`
     + `<path class="near" d="${NEIGHBOURS_PATH}"/><path class="land" d="${NSW_PATH}"/><path class="act" d="${ACT_PATH}"/>`
-    + drawn.map((d) => d.shape).join('') + byOutput.map(station).join('')
+    + shapes
     // Words go on top of everything; the shapes above already carry them for screen readers.
     + `<g class="labels" aria-hidden="true">${drawn.map((d) => d.label).join('')}${names.join('')}</g></svg>`;
 }

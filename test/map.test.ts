@@ -85,14 +85,25 @@ test('one focusable station per facility with an accessible name', () => {
   for (const r of hits) assert.ok(r >= 28);
 });
 
-test('the map is one tab stop: the largest station has tabindex 0 and the rest -1', () => {
+test('the map is one tab stop: the first focusable item in DOM order has tabindex 0 and the rest -1', () => {
+  const focusable = (svg: string) => [...svg.matchAll(/<g [^>]*tabindex="(-?\d)"[^>]*>/g)];
   const svg = mapSvg(PIC, fixtureStations());
-  const tags = stationTags(svg);
-  assert.equal((svg.match(/tabindex="0"/g) ?? []).length, 1, 'arrows and the rooftop patch are not extra tab stops');
-  const zero = tags.filter((t) => t.includes('tabindex="0"'));
-  assert.equal(zero.length, 1);
-  assert.match(labelOf(zero[0]), /^Bayswater,/); // 1,820 MW is the largest in the fixture
-  assert.equal(tags.filter((t) => t.includes('tabindex="-1"')).length, tags.length - 1);
+  const items = focusable(svg);
+  assert.equal(items.filter((m) => m[1] === '0').length, 1, 'one tab stop');
+  assert.equal(items[0][1], '0', 'the first in DOM order (grid.js Home key) is the tab stop');
+  assert.match(items[0][0], /class="roof"/);
+  assert.deepEqual(stationTags(svg).filter((t) => t.includes('tabindex="0"')), []);
+
+  const noStations = focusable(mapSvg(PIC, []));
+  assert.equal(noStations[0][1], '0', 'with no stations, the rooftop patch or an arrow is still reachable');
+  assert.equal(noStations.filter((m) => m[1] === '0').length, 1);
+
+  const night = focusable(mapSvg({ ...PIC, sources: PIC.sources.filter((x) => x.key !== 'rooftop'), sinks: [] }, []));
+  assert.match(night[0][0], /class="arrow[^"]*" data-neighbour="Queensland"[^>]* tabindex="0"/);
+
+  const stationsOnly = mapSvg({ ...PIC, sources: [], sinks: [] }, fixtureStations());
+  assert.match(labelOf(stationTags(stationsOnly).find((t) => t.includes('tabindex="0"'))!), /^Bayswater,/);
+  assert.doesNotMatch(mapSvg({ ...PIC, sources: [], sinks: [] }, []), /tabindex/);
 });
 
 test('circle area is proportional to output', () => {
