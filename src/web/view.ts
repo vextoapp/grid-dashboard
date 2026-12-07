@@ -3,10 +3,11 @@ import type { DatabaseSync } from 'node:sqlite';
 import { buildSlots, liveNow } from '../engine/slots.ts';
 import { bestWindow, verdictNow, worstWindow } from '../engine/advise.ts';
 import { APPLIANCES, type Distributor } from '../engine/defaults.ts';
-import { newestGridTs } from '../store.ts';
+import { lastOk, newestGridTs } from '../store.ts';
 import { buildPicture } from '../engine/picture.ts';
 import { stationsFor } from './map.ts';
 import { yearRecords, type Records } from '../records.ts';
+import type { Fresh } from './journey.ts';
 import type { Appliance, Plan, PlanType } from '../engine/types.ts';
 import type { HomeView } from './page-home.ts';
 import type { Custom } from './params.ts';
@@ -18,6 +19,11 @@ export function cachedRecords(db: DatabaseSync, now: number): Records {
   const v = yearRecords(db, now);
   recordsCache = { db, at: now, v };
   return v;
+}
+
+// When each public source last fetched successfully, for the live dots in "How we get this data".
+export function freshness(db: DatabaseSync): Fresh {
+  return { grid: lastOk(db, 'grid'), dispatch: lastOk(db, 'dispatch'), aemo: lastOk(db, 'aemo'), weather: lastOk(db, 'weather'), facilities: lastOk(db, 'facilities') };
 }
 
 export function buildView(db: DatabaseSync, now: number, plan: Plan, type: PlanType, distributor: Distributor, appliances: Appliance[] = APPLIANCES, custom?: Custom): HomeView {
@@ -37,6 +43,7 @@ export function buildView(db: DatabaseSync, now: number, plan: Plan, type: PlanT
     picture: buildPicture(db, now),
     stations: stationsFor(db),
     records: cachedRecords(db, now),
+    fresh: freshness(db),
   };
 }
 

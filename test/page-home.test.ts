@@ -40,6 +40,7 @@ const view = (over: Partial<HomeView> = {}): HomeView => ({
   picture: PIC,
   records: { greenest: { ts: T0, share: 0.87 }, vsLastYear: null, greenestDayThisMonth: { day: 4, share: 0.8 }, negativeHours: 212, greenestHour: 13 },
   stations: [{ name: 'Bayswater', fuel: 'coal', lat: -32.39, lng: 150.95, capacityMw: 2640, mw: 1820 }],
+  fresh: { grid: T0, dispatch: T0, aemo: T0, weather: T0, facilities: T0 },
   ...over,
 });
 
@@ -134,4 +135,10 @@ test('card is omitted gracefully when picture is null', () => {
 test('stale picture shows "as of"', () => {
   const html = renderHome(view({ picture: { ...PIC, ts: localMs('2026-12-02', '14:00'), stale: true } }));
   assert.match(html, /<h2[^>]*>Where your power comes from <span class="as-of">as of 2:05 pm<\/span><\/h2>/);
+});
+
+test('"How we get this data" comes after "This year on the grid", before the footer', () => {
+  const html = renderHome(view());
+  const records = html.indexOf('This year on the grid'), journey = html.indexOf('How we get this data'), foot = html.indexOf('<footer');
+  assert.ok(records > 0 && journey > records && foot > journey);
 });

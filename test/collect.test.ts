@@ -119,3 +119,13 @@ test('collector fetches facilities at most once a day', async () => {
   const row = db.prepare('SELECT name, fuel, duids FROM facilities').get() as { name: string; fuel: string; duids: string };
   assert.deepEqual([row.name, row.fuel, row.duids], ['Bayswater', 'coal', '["BW01","BW02"]']);
 });
+
+test('a source that succeeds records ok:<source>; a failed one keeps only last:<source>', async () => {
+  const db = openDb(':memory:');
+  await runCollect(db, NOW, deps({ fetchGrid: async () => { throw new HttpError(429); } }));
+  const meta = (k: string) => (db.prepare('SELECT value FROM meta WHERE key = ?').get(k) as { value: string } | undefined)?.value ?? null;
+  assert.equal(meta('last:grid'), String(NOW));
+  assert.equal(meta('ok:grid'), null);
+  assert.equal(meta('ok:dispatch'), String(NOW));
+  assert.equal(meta('ok:aemo'), String(NOW));
+});

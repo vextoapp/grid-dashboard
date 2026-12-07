@@ -1,4 +1,5 @@
-// Writes collected rows and tracks when each source last ran (meta key `last:<source>`).
+// Writes collected rows and tracks when each source last ran (meta key `last:<source>`, set before each try)
+// and last succeeded (`ok:<source>`, shown as the freshness dots in "How we get this data").
 import type { DatabaseSync } from 'node:sqlite';
 import { getMeta, setMeta } from './db.ts';
 import type { GridRow, Facility } from './sources/openelectricity.ts';
@@ -16,6 +17,15 @@ export function due(db: DatabaseSync, source: string, everyMs: number, now: numb
 
 export function markRun(db: DatabaseSync, source: string, now: number): void {
   setMeta(db, `last:${source}`, String(now));
+}
+
+export function markOk(db: DatabaseSync, source: string, now: number): void {
+  setMeta(db, `ok:${source}`, String(now));
+}
+
+export function lastOk(db: DatabaseSync, source: string): number | null {
+  const v = getMeta(db, `ok:${source}`);
+  return v === null ? null : Number(v);
 }
 
 export function newestGridTs(db: DatabaseSync): number | null {

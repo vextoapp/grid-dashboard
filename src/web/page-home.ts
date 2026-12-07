@@ -1,4 +1,4 @@
-// The public dashboard: verdict, the 24-hour ribbon, a row per appliance, plan picker, where the power comes from, detail charts, heating.
+// The public dashboard: verdict, the 24-hour ribbon, a row per appliance, plan picker, where the power comes from, detail charts, heating, the year's records and how we get the data.
 import { dollars, esc, layout } from './html.ts';
 import { dayRibbon, lineChart } from './chart.ts';
 import { powerCard } from './power-card.ts';
@@ -10,6 +10,7 @@ import { fmtRange, fmtTime } from '../time.ts';
 import type { Appliance, Live, Plan, PlanType, Slot, Verdict, Window } from '../engine/types.ts';
 import type { Picture } from '../engine/picture.ts';
 import type { Station } from './map.ts';
+import { dataJourney, type Fresh } from './journey.ts';
 
 export type ApplianceAdvice = { appliance: Appliance; best: Window | null; worst: Window | null };
 export type HomeView = {
@@ -26,6 +27,7 @@ export type HomeView = {
   picture: Picture | null; // what NSW is running on now; null until the collector has a grid row with a mix
   stations: Station[];
   records: Records;
+  fresh: Fresh; // when each public source last fetched successfully
 };
 
 const cents = (c: number | null) => (c === null ? '' : `${c.toFixed(1)}c/kWh`);
@@ -140,6 +142,7 @@ export function renderHome(v: HomeView): string {
   </section>
   ${heatingCard(v.plan, v.slots[0])}
   ${recordsStrip(v.records)}
+  ${dataJourney(v.fresh, v.generatedAt)}
 </main>`;
   return layout('Grid right now', body, {
     description: 'When to charge the car or run the dishwasher, washing machine or aircon on the Canberra and NSW grid.',

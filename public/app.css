@@ -249,6 +249,65 @@ figcaption { font-size: 0.85rem; margin-top: 0.5rem; max-width: 70ch; }
 .record .big { margin: 0.35rem 0 0.15rem; font-family: 'Playfair Display', Georgia, serif; font-size: 1.8rem; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
 .record .line { margin: 0; font-size: 0.9rem; color: var(--muted); }
 
+/* "How we get this data": five <details> steps. Phones: a vertical list with a dashed line down the icons.
+   Wide: a row of five; the open step's body is widened to the full row (500%, shifted left by its column),
+   and name="journey" keeps only one step open so bodies never overlap. */
+.journey .lede { color: var(--muted); max-width: 65ch; }
+.steps { list-style: none; margin: 1.25rem 0 0; padding: 0; display: grid; }
+.steps > li { position: relative; min-width: 0; }
+.steps > li:not(:last-child)::after { content: ""; position: absolute; left: 1.2rem; top: 2.6rem; bottom: 0.2rem; border-left: 2px dashed var(--line); }
+.steps summary { display: flex; gap: 0.9rem; align-items: flex-start; padding: 0.2rem 0 1rem; cursor: pointer; list-style: none; }
+.steps summary::-webkit-details-marker { display: none; }
+.step-icon {
+  flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%;
+  font-size: 1.05rem; line-height: 1; color: var(--ink); background: var(--card); border: 2px solid var(--ink);
+}
+details[open] > summary .step-icon { color: var(--card); background: var(--ink); }
+.step-text { display: grid; gap: 0.1rem; min-width: 0; padding-top: 0.25rem; }
+.step-title { font-weight: 600; }
+.steps summary:hover .step-title { text-decoration: underline; text-underline-offset: 0.2em; }
+.step-sub { font-size: 0.85rem; color: var(--muted); }
+.step-body { margin: 0 0 1.25rem 3.3rem; padding: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 0.95rem; }
+.step-body h3 { font: 600 1.1rem/1.3 'Playfair Display', Georgia, serif; margin-bottom: 0.4rem; }
+.step-body p + p { margin-top: 0.6rem; }
+.step-body ul { margin: 0; padding-left: 1.1rem; }
+.step-body li + li { margin-top: 0.5rem; }
+.step-body .note { font-size: 0.85rem; margin-top: 1rem; }
+.sources { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem; margin-top: 0.75rem; }
+.source { padding: 0.8rem 0.9rem; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--ink) 3%, var(--card)); font-size: 0.9rem; }
+.source h4 { margin: 0 0 0.3rem; font-size: 1rem; }
+.source .licence { color: var(--muted); font-size: 0.85rem; margin-top: 0.4rem; }
+.live-line { font-size: 0.85rem; margin-top: 0.3rem; }
+.live-label { color: var(--muted); }
+
+/* Live dots: the words carry the meaning, the colour backs it up. */
+.dot { display: inline-flex; align-items: baseline; gap: 0.35rem; font-size: 0.85rem; font-weight: 600; }
+.dot::before { content: ""; flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: currentColor; }
+.dot-ok { color: var(--good); }
+.dot-late { color: var(--amber-ink); }
+.dot-none { color: var(--muted); font-weight: 400; }
+@media (prefers-reduced-motion: no-preference) {
+  .dot-ok::before { animation: pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: 0.35; } }
+}
+.journey > h3 { margin: 1.75rem 0 0.4rem; }
+.limits { margin: 0; padding-left: 1.1rem; max-width: 70ch; }
+.limits li + li { margin-top: 0.3rem; }
+
+@media (min-width: 48rem) {
+  .steps { grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; }
+  .steps > li:not(:last-child)::after { left: calc(50% + 1.6rem); right: calc(-50% + 1.6rem); top: 1.4rem; bottom: auto; border-left: 0; border-top: 2px dashed var(--line); }
+  /* Equal heights, so the open body (which spans the row) starts below every heading. */
+  .steps summary { flex-direction: column; align-items: center; text-align: center; min-height: 10.5rem; padding: 0 0.5rem 1rem; }
+  .step-icon { width: 2.8rem; height: 2.8rem; font-size: 1.2rem; }
+  .step-text { padding-top: 0; justify-items: center; }
+  .step-body { position: relative; z-index: 1; width: 500%; margin: 0 0 0.5rem; }
+  .steps > li:nth-child(2) .step-body { margin-left: -100%; }
+  .steps > li:nth-child(3) .step-body { margin-left: -200%; }
+  .steps > li:nth-child(4) .step-body { margin-left: -300%; }
+  .steps > li:nth-child(5) .step-body { margin-left: -400%; }
+}
+
 @media (max-width: 34rem) {
   .ribbon .tick, .ribbon .bracket-label { font-size: 30px; }
   .row { grid-template-columns: 1fr; }

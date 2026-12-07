@@ -1,7 +1,7 @@
 // One collector run (every 5 minutes). Each source has its own schedule and its own try/catch,
 // so one failing source never blocks the others. Open Electricity budget: 2 calls per 10 min + 1 per hour + 1 per day = 313/day.
 import type { DatabaseSync } from 'node:sqlite';
-import { due, markRun, newestGridTs, upsertGrid, upsertCurtailment, insertFlows, replaceUnits, replaceFacilities, upsertForecast, upsertRooftop, upsertWeather, insertHome } from './store.ts';
+import { due, markRun, markOk, newestGridTs, upsertGrid, upsertCurtailment, insertFlows, replaceUnits, replaceFacilities, upsertForecast, upsertRooftop, upsertWeather, insertHome } from './store.ts';
 import { fetchGrid, fetchRooftopForecast, fetchFacilities, type GridRow, type Facility } from './sources/openelectricity.ts';
 import { fetchPredispatch, type ForecastRow } from './sources/aemo.ts';
 import { fetchDispatch, unknownNswLinks, INTERCONNECTORS } from './sources/dispatch.ts';
@@ -42,6 +42,7 @@ export async function runCollect(db: DatabaseSync, now: number, d: Deps): Promis
     markRun(db, name, now);
     try {
       lines.push(`${name}: ${await run()}`);
+      markOk(db, name, now);
     } catch (e) {
       lines.push(`${name}: failed (${(e as Error).message})`);
     }
