@@ -19,7 +19,7 @@ export function markRun(db: DatabaseSync, source: string, now: number): void {
 }
 
 export function newestGridTs(db: DatabaseSync): number | null {
-  return (db.prepare('SELECT max(ts) AS ts FROM grid_5m').get() as { ts: number | null }).ts;
+  return (db.prepare('SELECT max(ts) AS ts FROM grid_5m WHERE mix IS NOT NULL').get() as { ts: number | null }).ts;
 }
 
 function inTransaction(db: DatabaseSync, fn: () => void): void {

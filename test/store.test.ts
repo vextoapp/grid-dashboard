@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openDb } from '../src/db.ts';
-import { due, markRun, upsertGrid, newestGridTs } from '../src/store.ts';
+import { due, markRun, upsertGrid, upsertCurtailment, newestGridTs } from '../src/store.ts';
 
 test('due is true first, false right after a run, true again after the interval', () => {
   const db = openDb(':memory:');
@@ -32,4 +32,11 @@ test('upsertGrid stores rooftop and curtailment, and a later null does not erase
   assert.deepEqual({ ...get() }, { r: 4000, s: 120, w: 0 });
   upsertGrid(db, [{ ...base, rooftopMw: 4100, curtailSolarMw: 130, curtailWindMw: 5 }]);
   assert.deepEqual({ ...get() }, { r: 4100, s: 130, w: 5 });
+});
+
+test('newestGridTs ignores rows that only carry switched-off figures', () => {
+  const db = openDb(':memory:');
+  upsertGrid(db, [{ ts: 5, price: 1, demand: 2, mix: { coal: 1 }, emissionsT: 0, rooftopMw: null, curtailSolarMw: null, curtailWindMw: null }]);
+  upsertCurtailment(db, { ts: 10, solarMw: 1, windMw: 0 }); // dispatch is ahead of Open Electricity
+  assert.equal(newestGridTs(db), 5);
 });
