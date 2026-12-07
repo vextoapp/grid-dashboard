@@ -18,7 +18,7 @@ const WW = 'https://wattsweekly.com';
 
 export const ATTRIBUTION = 'Data: Open Electricity (CC BY-NC 4.0), AEMO, Open-Meteo';
 
-const SITE_HEADER = `<header class="site">
+const siteHeader = (gridCurrent: boolean) => `<header class="site">
   <div class="bar">
     <a class="wordmark" href="${WW}" aria-label="Watts Weekly home">Watts<svg aria-hidden="true" viewBox="0 0 12 20"><path d="M7 0 L0 12 L4.5 12 L3 20 L12 7 L7.5 7 Z"/></svg><em>Weekly</em></a>
     <nav aria-label="Watts Weekly">
@@ -27,7 +27,7 @@ const SITE_HEADER = `<header class="site">
       <a class="opt" href="${WW}/guides">Guides</a>
       <a class="opt" href="${WW}/podcast">Podcast</a>
       <a class="opt" href="${WW}/about">About</a>
-      <a href="/" aria-current="page">Grid</a>
+      <a href="/"${gridCurrent ? ' aria-current="page"' : ''}>Grid</a>
       <a class="subscribe" href="${WW}/subscribe">Subscribe</a>
     </nav>
   </div>
@@ -41,7 +41,7 @@ const SITE_FOOTER = `<footer class="site-foot">
   </div>
 </footer>`;
 
-export function layout(title: string, body: string, opts: { description?: string; canonical?: string; noindex?: boolean; bodyClass?: string; chrome?: boolean } = {}): string {
+export function layout(title: string, body: string, opts: { description?: string; canonical?: string; noindex?: boolean; bodyClass?: string; chrome?: boolean; gridCurrent?: boolean } = {}): string {
   const chrome = opts.chrome ?? true;
   return `<!doctype html>
 <html lang="en-AU">
@@ -62,7 +62,7 @@ ${opts.noindex ? '<meta name="robots" content="noindex">' : ''}
 </head>
 <body${opts.bodyClass ? ` class="${esc(opts.bodyClass)}"` : ''}>
 ${chrome ? `<a class="skip" href="#main">Skip to the advice</a>
-${SITE_HEADER}
+${siteHeader(opts.gridCurrent ?? false)}
 <div class="page">
 ${body}
 </div>

@@ -147,5 +147,6 @@ export function renderHome(v: HomeView): string {
   return layout('Grid right now', body, {
     description: 'When to charge the car or run the dishwasher, washing machine or aircon on the Canberra and NSW grid.',
     canonical: 'https://grid.wattsweekly.com/',
+    gridCurrent: true,
   });
 }

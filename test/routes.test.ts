@@ -63,6 +63,13 @@ test('the verdict heading is inside <main> on / and /patterns', () => {
   verdictInMain(String(get('grid.wattsweekly.com', '/patterns').body));
 });
 
+test('only / marks Grid as the current page', () => {
+  assert.match(String(get('grid.wattsweekly.com', '/').body), /<a href="\/" aria-current="page">Grid</);
+  const patterns = String(get('grid.wattsweekly.com', '/patterns').body);
+  assert.match(patterns, /<a href="\/">Grid</);
+  assert.doesNotMatch(patterns, /aria-current/);
+});
+
 test('static files and unknown paths', () => {
   const css = get('grid.wattsweekly.com', '/public/app.css');
   assert.equal(css.status, 200);
@@ -105,6 +112,7 @@ test('/me renders on the private host', async () => {
   assert.match(String(r.body), /I charged the BYD/);
   assert.match(String(r.body), /inverter not connected/);
   assert.match(String(r.body), /<section id="power"/);
+  assert.doesNotMatch(String(r.body), /aria-current/);
   verdictInMain(String(r.body));
 });
 
