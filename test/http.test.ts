@@ -82,3 +82,30 @@ test('getBuffer returns raw bytes', async () => {
     s.close();
   }
 });
+
+test('getBuffer aborts a body larger than the size cap', async () => {
+  const { getBuffer } = await import('../src/http.ts');
+  const s = await serve((_req, res) => {
+    res.write(Buffer.alloc(8));
+    res.end(Buffer.alloc(8)); // 16 bytes in two chunks, no content-length
+  });
+  try {
+    await assert.rejects(getBuffer(s.url, {}, 60_000, 10), /Response too large/);
+    assert.equal((await getBuffer(s.url, {}, 60_000, 16)).length, 16);
+  } finally {
+    s.close();
+  }
+});
+
+test('getBuffer refuses up front when content-length is over the cap', async () => {
+  const { getBuffer } = await import('../src/http.ts');
+  const s = await serve((_req, res) => {
+    res.setHeader('content-length', '1000');
+    res.end(Buffer.alloc(1000));
+  });
+  try {
+    await assert.rejects(getBuffer(s.url, {}, 60_000, 100), /Response too large/);
+  } finally {
+    s.close();
+  }
+});

@@ -12,11 +12,14 @@ export class HttpError extends Error {
   }
 }
 
+// The largest body kept in memory (AEMO's pre-dispatch zip is about 12 MB); a bigger one aborts the request.
+const MAX_BYTES = 32 * 1024 * 1024;
+
 export const getJson = (url: string, headers: Record<string, string> = {}, timeoutMs = 60_000) =>
   request('GET', url, undefined, headers, timeoutMs).then(parseJson);
 
-export const getBuffer = (url: string, headers: Record<string, string> = {}, timeoutMs = 60_000) =>
-  request('GET', url, undefined, headers, timeoutMs);
+export const getBuffer = (url: string, headers: Record<string, string> = {}, timeoutMs = 60_000, maxBytes = MAX_BYTES) =>
+  request('GET', url, undefined, headers, timeoutMs, maxBytes);
 
 export const getText = (url: string, headers: Record<string, string> = {}, timeoutMs = 60_000) =>
   request('GET', url, undefined, headers, timeoutMs).then((b) => b.toString('utf8'));
@@ -38,6 +41,7 @@ function request(
   body: string | undefined,
   headers: Record<string, string>,
   timeoutMs: number,
+  maxBytes = MAX_BYTES,
 ): Promise<Buffer> {
   const client = url.startsWith('https:') ? https : http;
   return new Promise((resolve, reject) => {
@@ -50,8 +54,19 @@ function request(
           res.resume();
           return reject(new HttpError(status));
         }
+        // Reject first: once the body is in, destroying the request may still let 'end' fire.
+        const tooLarge = () => {
+          reject(new Error('Response too large'));
+          req.destroy();
+        };
+        if (Number(res.headers['content-length'] ?? 0) > maxBytes) return tooLarge();
         const chunks: Buffer[] = [];
-        res.on('data', (c: Buffer) => chunks.push(c));
+        let size = 0;
+        res.on('data', (c: Buffer) => {
+          size += c.length;
+          if (size > maxBytes) return tooLarge();
+          chunks.push(c);
+        });
         res.on('end', () => resolve(Buffer.concat(chunks)));
         res.on('error', reject);
       },
