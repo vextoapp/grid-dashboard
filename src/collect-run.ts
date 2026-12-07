@@ -62,7 +62,10 @@ export async function runCollect(db: DatabaseSync, now: number, d: Deps): Promis
   await source('facilities', 24 * 60 * MIN, async () => {
     const { written, skipped } = replaceFacilities(db, await d.fetchFacilities(key));
     const n = skipped.length;
-    return `${written} stations${n ? `, skipped ${n} bad ${n === 1 ? 'row' : 'rows'} (${skipped.join(', ')})` : ''}`;
+    const bad = n ? `, skipped ${n} bad ${n === 1 ? 'row' : 'rows'} (${skipped.join(', ')})` : '';
+    // Nothing written: the stored stations are kept, but the run is a failure so the freshness dot doesn't go green.
+    if (written === 0) throw new Error(`no usable stations${bad}`);
+    return `${written} stations${bad}`;
   });
   await source('weather', 60 * MIN, async () => {
     const rows = await d.fetchWeather();

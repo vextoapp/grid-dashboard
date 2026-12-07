@@ -142,6 +142,14 @@ test('a facilities list with no usable rows keeps the stations already stored', 
   assert.deepEqual((db.prepare('SELECT name FROM facilities').all() as { name: string }[]).map((r) => r.name), ['Bayswater']);
 });
 
+test('a facilities run that writes no stations is a failure, not ok', async () => {
+  const db = openDb(':memory:');
+  const bad = { code: 'X', name: 'X', fuel: 'coal', lat: Number.NaN, lng: 150, capacityMw: 1, duids: [] };
+  const lines = await runCollect(db, NOW, deps({ fetchFacilities: async () => [bad] }));
+  assert.ok(lines.includes('facilities: failed (no usable stations, skipped 1 bad row (X))'), lines.join('\n'));
+  assert.equal(db.prepare("SELECT value FROM meta WHERE key = 'ok:facilities'").get(), undefined);
+});
+
 test('a source that succeeds records ok:<source>; a failed one keeps only last:<source>', async () => {
   const db = openDb(':memory:');
   await runCollect(db, NOW, deps({ fetchGrid: async () => { throw new HttpError(429); } }));
