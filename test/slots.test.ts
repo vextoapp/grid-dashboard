@@ -46,7 +46,7 @@ test('48 half-hour slots from the current half hour; forecast slots are not typi
 test('no weather means no solar; weather gives an estimate; live SolaX overrides now for home plans', () => {
   const db = seed();
   assert.equal(buildSlots(db, NOW, plan)[0].solarKw, 0);
-  upsertWeather(db, [{ ts: Date.UTC(2026, 11, 2, 2), gti: 1000 }, { ts: Date.UTC(2026, 11, 2, 3), gti: 1000 }]);
+  upsertWeather(db, [{ ts: Date.UTC(2026, 11, 2, 2), gti: 1000, tempCbr: null, tempSyd: null }, { ts: Date.UTC(2026, 11, 2, 3), gti: 1000, tempCbr: null, tempSyd: null }]);
   assert.ok(Math.abs(buildSlots(db, NOW, plan)[0].solarKw - 6.6 * 0.8) < 1e-9);
   insertHome(db, { ts: NOW - 120_000, pvW: 2500, feedinW: 0, yieldToday: 1, feedinTotal: 1, consumeTotal: 1 });
   assert.equal(buildSlots(db, NOW, { ...plan, home: true })[0].solarKw, 2.5);

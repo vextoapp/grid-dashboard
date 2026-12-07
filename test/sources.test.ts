@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseOeData, parseOeMarket, parseOeRooftop, parseOeFacilities } from '../src/sources/openelectricity.ts';
 import { parseNemwebIndex, parsePredispatch } from '../src/sources/aemo.ts';
-import { parseOpenMeteo } from '../src/sources/openmeteo.ts';
+import { parseOpenMeteo, mergeWeather } from '../src/sources/openmeteo.ts';
 import { parseSolax } from '../src/sources/solax.ts';
 
 const fx = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
@@ -77,7 +77,22 @@ test('parsePredispatch joins prices and solution on period end, NSW1 only', () =
 test('parseOpenMeteo returns ms timestamps and irradiance', () => {
   const r = parseOpenMeteo(json('openmeteo.json'));
   assert.equal(r.length, 6);
-  assert.deepEqual(r[0], { ts: 1796194800_000, gti: 405.7 });
+  assert.deepEqual(r[0], { ts: 1796194800_000, gti: 405.7, temp: null });
+});
+
+test('parseOpenMeteo reads temperature when present', () => {
+  const r = parseOpenMeteo({ hourly: { time: [100, 200], global_tilted_irradiance: [10, 20], temperature_2m: [31.5, null] } });
+  assert.deepEqual(r, [{ ts: 100_000, gti: 10, temp: 31.5 }, { ts: 200_000, gti: 20, temp: null }]);
+});
+
+test('merges Sydney temperature by hour', () => {
+  const cbr = [{ ts: 100_000, gti: 10, temp: 20 }, { ts: 200_000, gti: 20, temp: 21 }];
+  const syd = { hourly: { time: [200, 300], temperature_2m: [29, 30] } };
+  assert.deepEqual(mergeWeather(cbr, syd), [
+    { ts: 100_000, gti: 10, tempCbr: 20, tempSyd: null },
+    { ts: 200_000, gti: 20, tempCbr: 21, tempSyd: 29 },
+  ]);
+  assert.equal(mergeWeather(cbr, null)[1].tempSyd, null);
 });
 
 test('parseSolax reads power in W and energy in kWh; failure is null', () => {

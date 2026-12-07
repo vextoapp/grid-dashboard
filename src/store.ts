@@ -90,9 +90,10 @@ export function upsertRooftop(db: DatabaseSync, rows: { slotEnd: number; mw: num
   inTransaction(db, () => rows.forEach((r) => st.run(r.slotEnd, r.mw)));
 }
 
-export function upsertWeather(db: DatabaseSync, rows: { ts: number; gti: number }[]): void {
-  const st = db.prepare('INSERT INTO weather_1h (ts, gti) VALUES (?, ?) ON CONFLICT(ts) DO UPDATE SET gti = excluded.gti');
-  inTransaction(db, () => rows.forEach((r) => st.run(r.ts, r.gti)));
+export function upsertWeather(db: DatabaseSync, rows: { ts: number; gti: number; tempCbr: number | null; tempSyd: number | null }[]): void {
+  const st = db.prepare(`INSERT INTO weather_1h (ts, gti, temp_cbr, temp_syd) VALUES (?, ?, ?, ?)
+    ON CONFLICT(ts) DO UPDATE SET gti = excluded.gti, temp_cbr = excluded.temp_cbr, temp_syd = excluded.temp_syd`);
+  inTransaction(db, () => rows.forEach((r) => st.run(r.ts, r.gti, r.tempCbr, r.tempSyd)));
 }
 
 export function insertHome(db: DatabaseSync, r: HomeRow): void {

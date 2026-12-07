@@ -5,7 +5,7 @@ import { due, markRun, newestGridTs, upsertGrid, upsertCurtailment, insertFlows,
 import { fetchGrid, fetchRooftopForecast, fetchFacilities, type GridRow, type Facility } from './sources/openelectricity.ts';
 import { fetchPredispatch, type ForecastRow } from './sources/aemo.ts';
 import { fetchDispatch, unknownNswLinks, INTERCONNECTORS } from './sources/dispatch.ts';
-import { fetchIrradiance } from './sources/openmeteo.ts';
+import { fetchWeather } from './sources/openmeteo.ts';
 import { fetchSolax, type HomeRow } from './sources/solax.ts';
 
 const MIN = 60_000;
@@ -17,7 +17,7 @@ export type Deps = {
   fetchFacilities: (key: string) => Promise<Facility[]>;
   fetchPredispatch: () => Promise<ForecastRow[]>;
   fetchDispatch: typeof fetchDispatch;
-  fetchIrradiance: () => Promise<{ ts: number; gti: number }[]>;
+  fetchWeather: () => Promise<{ ts: number; gti: number; tempCbr: number | null; tempSyd: number | null }[]>;
   fetchSolax: (base: string, token: string, sn: string) => Promise<HomeRow | null>;
 };
 
@@ -28,7 +28,7 @@ export const realDeps = (env: Record<string, string | undefined>): Deps => ({
   fetchFacilities,
   fetchPredispatch,
   fetchDispatch,
-  fetchIrradiance: () => fetchIrradiance(),
+  fetchWeather: () => fetchWeather(),
   fetchSolax,
 });
 
@@ -64,7 +64,7 @@ export async function runCollect(db: DatabaseSync, now: number, d: Deps): Promis
     return `${rows.length} stations`;
   });
   await source('weather', 60 * MIN, async () => {
-    const rows = await d.fetchIrradiance();
+    const rows = await d.fetchWeather();
     upsertWeather(db, rows);
     return `${rows.length} hours`;
   });

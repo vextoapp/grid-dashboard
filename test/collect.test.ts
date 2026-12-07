@@ -23,7 +23,7 @@ function deps(over: Partial<Deps> = {}): Deps & { calls: string[] } {
         curtail: { ts: NOW - 300_000, solarMw: 1100, windMw: 0 },
       };
     },
-    fetchIrradiance: async () => { calls.push('weather'); return [{ ts: NOW, gti: 800 }]; },
+    fetchWeather: async () => { calls.push('weather'); return [{ ts: NOW, gti: 800, tempCbr: 20, tempSyd: 25 }]; },
     fetchSolax: async () => { calls.push('solax'); return null; },
     ...over,
   };
@@ -75,7 +75,7 @@ test('AEMO runs last and is marked before it starts, so a crash there cannot sta
       return [];
     },
     fetchSolax: async () => { order.push('solax'); return null; },
-    fetchIrradiance: async () => { order.push('weather'); return []; },
+    fetchWeather: async () => { order.push('weather'); return []; },
   });
   await runCollect(db, NOW, d);
   assert.equal(order.at(-1), 'aemo');

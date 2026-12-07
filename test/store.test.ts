@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openDb } from '../src/db.ts';
-import { due, markRun, upsertGrid, upsertCurtailment, newestGridTs } from '../src/store.ts';
+import { due, markRun, upsertGrid, upsertCurtailment, newestGridTs, upsertWeather } from '../src/store.ts';
 
 test('due is true first, false right after a run, true again after the interval', () => {
   const db = openDb(':memory:');
@@ -39,4 +39,11 @@ test('newestGridTs ignores rows that only carry switched-off figures', () => {
   upsertGrid(db, [{ ts: 5, price: 1, demand: 2, mix: { coal: 1 }, emissionsT: 0, rooftopMw: null, curtailSolarMw: null, curtailWindMw: null }]);
   upsertCurtailment(db, { ts: 10, solarMw: 1, windMw: 0 }); // dispatch is ahead of Open Electricity
   assert.equal(newestGridTs(db), 5);
+});
+
+test('upsertWeather stores temperatures', () => {
+  const db = openDb(':memory:');
+  upsertWeather(db, [{ ts: 1000, gti: 5, tempCbr: 18.5, tempSyd: null }]);
+  upsertWeather(db, [{ ts: 1000, gti: 6, tempCbr: 19, tempSyd: 24 }]);
+  assert.deepEqual({ ...(db.prepare('SELECT * FROM weather_1h').get() as object) }, { ts: 1000, gti: 6, temp_cbr: 19, temp_syd: 24 });
 });

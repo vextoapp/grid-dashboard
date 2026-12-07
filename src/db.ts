@@ -41,7 +41,9 @@ export function openDb(path = process.env.GRID_DB ?? 'data/grid.db'): DatabaseSy
     -- Open-Meteo global tilted irradiance, W/m² mean over the hour ending at ts.
     CREATE TABLE IF NOT EXISTS weather_1h (
       ts  INTEGER PRIMARY KEY,
-      gti REAL
+      gti REAL,
+      temp_cbr REAL,
+      temp_syd REAL
     ) STRICT;
 
     -- SolaX readings: power in W, energy in kWh (totals are lifetime counters).
@@ -107,10 +109,12 @@ export function openDb(path = process.env.GRID_DB ?? 'data/grid.db'): DatabaseSy
     ) STRICT;
   `);
   // Columns added after the first release: older databases get them here.
-  const have = (db.prepare('PRAGMA table_info(grid_5m)').all() as { name: string }[]).map((c) => c.name);
-  for (const col of ['rooftop_mw', 'curtail_solar', 'curtail_wind']) {
-    if (!have.includes(col)) db.exec(`ALTER TABLE grid_5m ADD COLUMN ${col} REAL`);
-  }
+  const addColumns = (table: string, cols: string[]) => {
+    const have = (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name);
+    for (const col of cols) if (!have.includes(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} REAL`);
+  };
+  addColumns('grid_5m', ['rooftop_mw', 'curtail_solar', 'curtail_wind']);
+  addColumns('weather_1h', ['temp_cbr', 'temp_syd']);
   return db;
 }
 
