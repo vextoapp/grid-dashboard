@@ -131,6 +131,14 @@ test('parseOeFacilities skips facilities without a location', () => {
   assert.ok(!parseOeFacilities(json('oe-facilities.json')).some((x) => x.code === 'NOLOC'));
 });
 
+test('parseOeFacilities skips a facility without a numeric location and a repeated code', () => {
+  const f = parseOeFacilities(json('oe-facilities.json'));
+  assert.ok(!f.some((x) => x.code === 'NULLLAT'));
+  const bw = f.filter((x) => x.code === 'BAYSWATER');
+  assert.equal(bw.length, 1);
+  assert.equal(bw[0].name, 'Bayswater'); // the first one wins
+});
+
 test('parseOeFacilities ignores retired units and facilities with none operating', () => {
   const f = parseOeFacilities(json('oe-facilities.json'));
   const bw = f.find((x) => x.code === 'BAYSWATER')!;

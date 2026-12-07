@@ -120,6 +120,28 @@ test('collector fetches facilities at most once a day', async () => {
   assert.deepEqual([row.name, row.fuel, row.duids], ['Bayswater', 'coal', '["BW01","BW02"]']);
 });
 
+test('a bad facility row is skipped and logged; the good ones are still stored', async () => {
+  const db = openDb(':memory:');
+  const good = { code: 'BAYSWATER', name: 'Bayswater', fuel: 'coal', lat: -32.3, lng: 150.9, capacityMw: 2640, duids: ['BW01'] };
+  const lines = await runCollect(db, NOW, deps({ fetchFacilities: async () => [
+    good,
+    { ...good, code: 'NOWHERE', lat: null as unknown as number }, // would break NOT NULL
+    { ...good, name: 'Bayswater again' }, // would break the primary key
+    { ...good, code: 'ERARING', name: 'Eraring' },
+  ] }));
+  assert.deepEqual((db.prepare('SELECT name FROM facilities ORDER BY code').all() as { name: string }[]).map((r) => r.name), ['Bayswater', 'Eraring']);
+  assert.ok(lines.includes('facilities: 2 stations, skipped 2 bad rows (NOWHERE, BAYSWATER)'), lines.join('\n'));
+  assert.ok((db.prepare("SELECT value FROM meta WHERE key = 'ok:facilities'").get() as { value: string } | undefined));
+});
+
+test('a facilities list with no usable rows keeps the stations already stored', async () => {
+  const db = openDb(':memory:');
+  await runCollect(db, NOW, deps());
+  const bad = { code: 'X', name: 'X', fuel: 'coal', lat: Number.NaN, lng: 150, capacityMw: 1, duids: [] };
+  await runCollect(db, NOW + 86_400_000, deps({ fetchFacilities: async () => [bad] }));
+  assert.deepEqual((db.prepare('SELECT name FROM facilities').all() as { name: string }[]).map((r) => r.name), ['Bayswater']);
+});
+
 test('a source that succeeds records ok:<source>; a failed one keeps only last:<source>', async () => {
   const db = openDb(':memory:');
   await runCollect(db, NOW, deps({ fetchGrid: async () => { throw new HttpError(429); } }));

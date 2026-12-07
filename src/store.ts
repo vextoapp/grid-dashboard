@@ -79,14 +79,26 @@ export function replaceUnits(db: DatabaseSync, rows: UnitOutput[]): void {
   });
 }
 
-// An empty list keeps yesterday's stations rather than blanking the map.
-export function replaceFacilities(db: DatabaseSync, rows: Facility[]): void {
-  if (!rows.length) return;
-  const st = db.prepare('INSERT INTO facilities (code, name, fuel, lat, lng, capacity_mw, duids) VALUES (?, ?, ?, ?, ?, ?, ?)');
-  inTransaction(db, () => {
-    db.exec('DELETE FROM facilities');
-    rows.forEach((r) => st.run(r.code, r.name, r.fuel, r.lat, r.lng, r.capacityMw, JSON.stringify(r.duids)));
-  });
+// A row without a location or capacity, or with a code already seen, is skipped rather than failing the whole
+// replace (which would leave the map empty for a day). A list with no usable rows keeps yesterday's stations.
+// Returns how many stations were written and the codes skipped, for the collector's log.
+export function replaceFacilities(db: DatabaseSync, rows: Facility[]): { written: number; skipped: string[] } {
+  const seen = new Set<string>();
+  const good: Facility[] = [];
+  const skipped: string[] = [];
+  for (const r of rows) {
+    const ok = typeof r.code === 'string' && r.code !== '' && typeof r.name === 'string' && typeof r.fuel === 'string'
+      && [r.lat, r.lng, r.capacityMw].every(Number.isFinite) && Array.isArray(r.duids) && !seen.has(r.code);
+    if (ok) { seen.add(r.code); good.push(r); } else skipped.push(String(r.code));
+  }
+  if (good.length) {
+    const st = db.prepare('INSERT INTO facilities (code, name, fuel, lat, lng, capacity_mw, duids) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    inTransaction(db, () => {
+      db.exec('DELETE FROM facilities');
+      good.forEach((r) => st.run(r.code, r.name, r.fuel, r.lat, r.lng, r.capacityMw, JSON.stringify(r.duids)));
+    });
+  }
+  return { written: good.length, skipped };
 }
 
 export function upsertForecast(db: DatabaseSync, rows: ForecastRow[], run: number): void {

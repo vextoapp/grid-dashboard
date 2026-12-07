@@ -301,6 +301,48 @@
      "dispatch_type": "GENERATOR"
     }
    ]
+  },
+  {
+   "code": "NULLLAT",
+   "name": "Null Latitude Plant",
+   "network_id": "NEM",
+   "network_region": "NSW1",
+   "description": null,
+   "npi_id": null,
+   "location": {
+    "lat": null,
+    "lng": 151.0
+   },
+   "units": [
+    {
+     "code": "NULLLAT1",
+     "fueltech_id": "solar_utility",
+     "status_id": "operating",
+     "capacity_registered": 20,
+     "dispatch_type": "GENERATOR"
+    }
+   ]
+  },
+  {
+   "code": "BAYSWATER",
+   "name": "Bayswater (duplicate)",
+   "network_id": "NEM",
+   "network_region": "NSW1",
+   "description": null,
+   "npi_id": null,
+   "location": {
+    "lat": -32.4,
+    "lng": 150.9
+   },
+   "units": [
+    {
+     "code": "BWDUP1",
+     "fueltech_id": "coal_black",
+     "status_id": "operating",
+     "capacity_registered": 5,
+     "dispatch_type": "GENERATOR"
+    }
+   ]
   }
  ]
 }

@@ -151,15 +151,18 @@ const facilityGroup = (tech: string | null): string =>
 const generates = (u: OeUnit): boolean =>
   (u.status_id ?? 'operating') === 'operating' && u.dispatch_type !== 'LOAD' && u.fueltech_id !== 'pumps' && u.fueltech_id !== 'battery_charging';
 
-// One entry per power station that has a location; its fuel is that of its largest generating unit.
+// One entry per power station that has a numeric location; its fuel is that of its largest generating unit.
+// A code seen before is skipped (the first one wins), since the table is keyed on it.
 export function parseOeFacilities(json: unknown): Facility[] {
   const out: Facility[] = [];
+  const seen = new Set<string>();
   for (const f of (json as { data?: OeFacility[] }).data ?? []) {
     const units = (f.units ?? []).filter(generates);
-    if (!f.location || !units.length) continue;
+    if (!Number.isFinite(f.location?.lat) || !Number.isFinite(f.location?.lng) || !units.length || seen.has(f.code)) continue;
+    seen.add(f.code);
     const largest = units.reduce((a, b) => ((b.capacity_registered ?? 0) > (a.capacity_registered ?? 0) ? b : a));
     out.push({
-      code: f.code, name: f.name, fuel: facilityGroup(largest.fueltech_id), lat: f.location.lat, lng: f.location.lng,
+      code: f.code, name: f.name, fuel: facilityGroup(largest.fueltech_id), lat: f.location!.lat, lng: f.location!.lng,
       capacityMw: units.reduce((n, x) => n + (x.capacity_registered ?? 0), 0), duids: units.map((x) => x.code),
     });
   }

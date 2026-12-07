@@ -60,9 +60,9 @@ export async function runCollect(db: DatabaseSync, now: number, d: Deps): Promis
     return `${rows.length} slots`;
   });
   await source('facilities', 24 * 60 * MIN, async () => {
-    const rows = await d.fetchFacilities(key);
-    replaceFacilities(db, rows);
-    return `${rows.length} stations`;
+    const { written, skipped } = replaceFacilities(db, await d.fetchFacilities(key));
+    const n = skipped.length;
+    return `${written} stations${n ? `, skipped ${n} bad ${n === 1 ? 'row' : 'rows'} (${skipped.join(', ')})` : ''}`;
   });
   await source('weather', 60 * MIN, async () => {
     const rows = await d.fetchWeather();
