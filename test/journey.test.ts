@@ -70,7 +70,7 @@ test('copy has no unexplained jargon', () => {
 
 test('credits every source, the map outline and the average-home figure, and links the code', () => {
   const html = dataJourney(FRESH, NOW);
-  for (const s of ['Open Electricity', 'CC BY-NC 4.0', 'AEMO', 'Open-Meteo', 'Natural Earth', 'about 5,600 to 5,700 kWh a year', 'in line with the', 'Australian Energy Regulator']) assert.ok(html.includes(s), s);
+  for (const s of ['Open Electricity', 'CC BY-NC 4.0', 'AEMO', 'Open-Meteo', 'Natural Earth', 'about 5,600 to 5,700 kWh a year', 'in line with the', 'Australian Energy Regulator', 'about 315 requests a day, against a limit of 500']) assert.ok(html.includes(s), s);
   assert.ok(html.includes(`href="${REPO_URL}"`));
   assert.match(html, /MIT/);
   assert.match(html, /What this can(’|')t tell you/);

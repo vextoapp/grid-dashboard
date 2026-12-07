@@ -100,7 +100,7 @@ export function dataJourney(fresh: Fresh, now: number): string {
   const piStep = step(3, '▣', 'A Raspberry Pi', 'A small computer in a Canberra home', `
       <p>A Raspberry Pi, a computer about the size of a deck of cards, sits in a Canberra home and does all the collecting. Every 5 minutes it checks which sources are due, asks each one for its new numbers, and saves them in a small database on its memory card.</p>
       <p>It keeps a year of history. That’s what “This year on the grid” and the typical-day patterns are built from.</p>
-      <p>It’s careful with the free Open Electricity allowance: about 310 requests a day, against a limit of 500. AEMO and Open-Meteo don’t count towards it.</p>
+      <p>It’s careful with the free Open Electricity allowance: about 315 requests a day, against a limit of 500. AEMO and Open-Meteo don’t count towards it.</p>
       <p>The same Pi also sends you this page, so the page loading at all is the proof it’s online. If its power or internet drops, the page goes offline too, and any gap in the history stays a gap.</p>
       ${live('The Pi', dot(pi, 'pi'))}`, { dot: dot(pi.state === 'ok' ? { ...pi, text: 'online' } : pi) });
 
