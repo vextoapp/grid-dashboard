@@ -115,3 +115,21 @@ test('parseOeFacilities maps units to a facility with location and capacity', ()
 test('parseOeFacilities skips facilities without a location', () => {
   assert.ok(!parseOeFacilities(json('oe-facilities.json')).some((x) => x.code === 'NOLOC'));
 });
+
+test('parseOeFacilities ignores retired units and facilities with none operating', () => {
+  const f = parseOeFacilities(json('oe-facilities.json'));
+  const bw = f.find((x) => x.code === 'BAYSWATER')!;
+  assert.equal(bw.capacityMw, 2640);
+  assert.ok(!bw.duids.includes('BW05'));
+  assert.ok(!f.some((x) => x.code === 'OLDGAS'));
+});
+
+test('parseOeFacilities leaves pumps out of pumped hydro', () => {
+  const t = parseOeFacilities(json('oe-facilities.json')).find((x) => x.code === 'TUMUT3')!;
+  assert.deepEqual([t.capacityMw, t.duids, t.fuel], [1500, ['TUMUT3'], 'hydro']);
+});
+
+test('parseOeFacilities counts a battery once, not charging and discharging', () => {
+  const b = parseOeFacilities(json('oe-facilities.json')).find((x) => x.code === 'WALLGROVE')!;
+  assert.deepEqual([b.capacityMw, b.duids, b.fuel], [50, ['WALGRV1'], 'battery']);
+});

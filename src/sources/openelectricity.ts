@@ -139,18 +139,23 @@ export async function fetchGrid30m(fromMs: number, toMs: number, key: string): P
 }
 
 export type Facility = { code: string; name: string; fuel: string; lat: number; lng: number; capacityMw: number; duids: string[] };
-type OeUnit = { code: string; fueltech_id: string | null; capacity_registered: number | null };
+type OeUnit = { code: string; fueltech_id: string | null; status_id?: string | null; dispatch_type?: string | null; capacity_registered: number | null };
 type OeFacility = { code: string; name: string; location: { lat: number; lng: number } | null; units?: OeUnit[] };
 
 // Map groups: batteries (either direction) are `battery`, pumped hydro is `hydro`, rooftop never appears as a facility.
 const facilityGroup = (tech: string | null): string =>
   !tech ? 'other' : tech.startsWith('battery') ? 'battery' : tech === 'pumps' ? 'hydro' : FUELTECH_GROUP[tech] ?? 'other';
 
-// One entry per power station that has a location; its fuel is that of its largest unit.
+// Only operating units that generate count: retired units are gone, and pumps and battery charging are loads
+// (their consumption must not add to a station's output or capacity).
+const generates = (u: OeUnit): boolean =>
+  (u.status_id ?? 'operating') === 'operating' && u.dispatch_type !== 'LOAD' && u.fueltech_id !== 'pumps' && u.fueltech_id !== 'battery_charging';
+
+// One entry per power station that has a location; its fuel is that of its largest generating unit.
 export function parseOeFacilities(json: unknown): Facility[] {
   const out: Facility[] = [];
   for (const f of (json as { data?: OeFacility[] }).data ?? []) {
-    const units = f.units ?? [];
+    const units = (f.units ?? []).filter(generates);
     if (!f.location || !units.length) continue;
     const largest = units.reduce((a, b) => ((b.capacity_registered ?? 0) > (a.capacity_registered ?? 0) ? b : a));
     out.push({

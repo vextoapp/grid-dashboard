@@ -43,6 +43,13 @@
      "status_id": "operating",
      "capacity_registered": 660,
      "dispatch_type": "GENERATOR"
+    },
+    {
+     "code": "BW05",
+     "fueltech_id": "coal_black",
+     "status_id": "retired",
+     "capacity_registered": 1000,
+     "dispatch_type": "GENERATOR"
     }
    ]
   },
@@ -161,7 +168,7 @@
      "fueltech_id": "pumps",
      "status_id": "operating",
      "capacity_registered": 600,
-     "dispatch_type": "GENERATOR"
+     "dispatch_type": "LOAD"
     }
    ]
   },
@@ -252,7 +259,7 @@
      "fueltech_id": "battery_charging",
      "status_id": "operating",
      "capacity_registered": 50,
-     "dispatch_type": "GENERATOR"
+     "dispatch_type": "LOAD"
     }
    ]
   },
@@ -270,6 +277,27 @@
      "fueltech_id": "gas_ocgt",
      "status_id": "operating",
      "capacity_registered": 10,
+     "dispatch_type": "GENERATOR"
+    }
+   ]
+  },
+  {
+   "code": "OLDGAS",
+   "name": "Retired Gas Plant",
+   "network_id": "NEM",
+   "network_region": "NSW1",
+   "description": null,
+   "npi_id": null,
+   "location": {
+    "lat": -33.0,
+    "lng": 151.0
+   },
+   "units": [
+    {
+     "code": "OLD1",
+     "fueltech_id": "gas_steam",
+     "status_id": "retired",
+     "capacity_registered": 300,
      "dispatch_type": "GENERATOR"
     }
    ]
