@@ -84,14 +84,7 @@ function planPicker(v: HomeView): string {
   <label>Solar feed-in (c/kWh) <input name="fit" type="number" step="0.01" min="0" max="200" inputmode="decimal" autocomplete="off" value="${esc(v.custom?.fit ?? '')}" placeholder="${esc(v.plan.fitC)}"></label>
   <button type="submit">Show my times</button>
   <p class="note">Leave the rates empty to use typical ones for your network, or enter yours from your bill.</p>
-</form>
-<script>
-try {
-  var f = document.querySelector('.picker');
-  if (!location.search && localStorage.getItem('grid-plan')) location.replace('/?' + localStorage.getItem('grid-plan'));
-  f.addEventListener('submit', function () { localStorage.setItem('grid-plan', new URLSearchParams(new FormData(f)).toString()); });
-} catch (e) {}
-</script>`;
+</form>`;
 }
 
 export function heatingCard(plan: Plan, slot: Slot | undefined): string {

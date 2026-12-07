@@ -1,3 +1,13 @@
+// The plan picker remembers the last plan and reopens it on a bare visit.
+(() => {
+  try {
+    const f = document.querySelector('.picker');
+    if (!f) return;
+    if (!location.search && localStorage.getItem('grid-plan')) location.replace('/?' + localStorage.getItem('grid-plan'));
+    f.addEventListener('submit', () => localStorage.setItem('grid-plan', new URLSearchParams(new FormData(f)).toString()));
+  } catch {}
+})();
+
 // The power card: a switch between the two views, tap highlights and a station panel. Without it, both views show.
 (() => {
   const card = document.querySelector('#power .power-card');

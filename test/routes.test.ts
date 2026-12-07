@@ -37,7 +37,24 @@ test('public /grid.js is served with a long cache and a version query', () => {
 
 test('embed may be framed by WattsWeekly only', () => {
   const r = get('grid.wattsweekly.com', '/embed');
-  assert.equal(r.headers['content-security-policy'], 'frame-ancestors https://wattsweekly.com https://www.wattsweekly.com');
+  assert.equal(r.headers['content-security-policy'], `${CSP_BASE}; frame-ancestors https://wattsweekly.com https://www.wattsweekly.com`);
+});
+
+const CSP_BASE = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'";
+
+test('every response carries a same-origin CSP; only the embed may be framed', () => {
+  for (const [host, path] of [['grid.wattsweekly.com', '/'], ['grid.wattsweekly.com', '/patterns'], ['grid.vexto.app', '/me'], ['grid.wattsweekly.com', '/nope']]) {
+    assert.equal(get(host, path).headers['content-security-policy'], `${CSP_BASE}; frame-ancestors 'none'`, path);
+  }
+});
+
+test('pages have no inline scripts or style attributes (the CSP would block them)', () => {
+  for (const [host, path] of [['grid.wattsweekly.com', '/'], ['grid.wattsweekly.com', '/patterns'], ['grid.wattsweekly.com', '/embed'], ['grid.vexto.app', '/me']]) {
+    const html = String(get(host, path).body);
+    assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)[^>]*>/, `${path}: inline script`);
+    assert.doesNotMatch(html, /\sstyle=|<style/, `${path}: inline style`);
+    assert.doesNotMatch(html, /\son[a-z]+=/, `${path}: inline handler`);
+  }
 });
 
 test('embed has no site header', () => {
