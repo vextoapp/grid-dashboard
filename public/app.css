@@ -73,7 +73,8 @@ a:hover { text-decoration-thickness: 2px; }
 a, button, select, input { touch-action: manipulation; }
 .skip { position: absolute; left: 1rem; top: -3rem; z-index: 10; padding: 0.5rem 0.75rem; background: var(--ink); color: var(--paper); border-radius: 4px; }
 .skip:focus { top: 0.5rem; }
-:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+/* --amber-ink, not --amber: bright amber is only 2:1 on white, short of the 3:1 a focus ring needs. */
+:focus-visible { outline: 3px solid var(--amber-ink); outline-offset: 2px; }
 
 /* Site header and footer, matching wattsweekly.com */
 .bar { max-width: 60rem; margin: 0 auto; padding: 0 1rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
@@ -97,6 +98,7 @@ footer.site-foot { background: var(--navy); color: var(--on-navy-muted); border-
 footer.site-foot .bar { display: grid; justify-content: stretch; gap: 0.4rem; padding-block: 2rem; }
 footer.site-foot .credit { color: var(--on-navy); }
 footer.site-foot a { color: var(--amber); }
+footer.site-foot :focus-visible { outline-color: var(--amber); }
 footer.site-foot p + p a + a { margin-left: 1.25rem; }
 
 .where, .live, .note, figcaption, .detail { color: var(--muted); }
