@@ -77,7 +77,7 @@ function label(r: Row, x: number, dy: number): string {
 }
 
 function band(r: Row, body: string): string {
-  return `<g class="band ${r.cls}" data-key="${esc(r.key)}" tabindex="0"><title>${esc(r.title)}</title>${body}</g>`;
+  return `<g class="band ${r.cls}" data-key="${esc(r.key)}" tabindex="0" role="img" aria-label="${esc(r.title)}"><title>${esc(r.title)}</title>${body}</g>`;
 }
 
 export function flowSvg(p: Picture): string {
@@ -85,7 +85,7 @@ export function flowSvg(p: Picture): string {
   if (total <= 0) return '';
   const thick = (mw: number) => Math.max(2, (mw / total) * BANDS_PX);
   const row = (key: string, cls: string, name: string, mw: number, width: number): Row => ({
-    key, cls, title: `${name}: ${mwText(mw)}`, h: thick(mw), lines: wrap([...name.split(' '), mwText(mw)], width),
+    key, cls, title: `${name}, ${mwText(mw)}`, h: thick(mw), lines: wrap([...name.split(' '), mwText(mw)], width),
     off: false, attached: false, y: 0, ty: 0,
   });
 
@@ -95,7 +95,7 @@ export function flowSvg(p: Picture): string {
   ].filter((o): o is { key: 'solar' | 'wind'; mw: number } => Math.round(o.mw) > 0);
   const offRow = (o: (typeof offs)[number], attached: boolean): Row => ({
     ...row(`${o.key}-off`, `f-${o.key}`, 'switched off:', o.mw, L_TEXT_END - L_TEXT_X), off: true, attached,
-    title: `${o.key === 'solar' ? 'Solar farms' : 'Wind farms'} switched off: ${mwText(o.mw)}`,
+    title: `${o.key === 'solar' ? 'Solar farms' : 'Wind farms'} switched off, ${mwText(o.mw)}`,
   });
   for (const s of p.sources) {
     const key = s.neighbour ? `${s.key}-${slug(s.neighbour)}` : s.key;
@@ -140,7 +140,7 @@ export function flowSvg(p: Picture): string {
     b += h;
   }
 
-  return `<svg class="flow" viewBox="0 0 ${W} ${height}" role="img" aria-labelledby="power-summary">`
+  return `<svg class="flow" viewBox="0 0 ${W} ${height}" role="group" aria-labelledby="power-summary">`
     + `<rect class="bar" x="${BAR_X}" y="${f(barTop)}" width="${BAR_W}" height="${f(barH)}"/>`
     + `<text class="nsw-lbl" x="${BAR_X + BAR_W / 2}" y="${f(barTop - 8)}" text-anchor="middle">NSW</text>`
     + `${parts.join('')}</svg>`;

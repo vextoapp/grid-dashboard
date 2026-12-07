@@ -38,7 +38,7 @@ const nodeHeight = (band: string) => Number(/<rect class="node"[^>]* height="([\
 
 test('one band per source and sink with labels', () => {
   const svg = flowSvg(BASE);
-  assert.match(svg, /^<svg class="flow" viewBox="0 0 320 [\d.]+" role="img" aria-labelledby="power-summary">/);
+  assert.match(svg, /^<svg class="flow" viewBox="0 0 320 [\d.]+" role="group" aria-labelledby="power-summary">/);
   const b = bands(svg);
   assert.equal(b.size, BASE.sources.length + BASE.sinks.length);
   assert.equal((svg.match(/tabindex="0"/g) ?? []).length, b.size);
@@ -47,7 +47,11 @@ test('one band per source and sink with labels', () => {
   assert.equal(visibleText(b.get('battery')!), 'Big batteries (discharging) 12 MW');
   assert.equal(visibleText(b.get('homes')!), 'Homes and businesses 10,787 MW');
   assert.equal(visibleText(b.get('export-victoria')!), 'To Victoria 180 MW');
-  assert.match(b.get('coal')!, /<title>Coal: 4,281 MW<\/title>/);
+  assert.match(b.get('coal')!, /<title>Coal, 4,281 MW<\/title>/);
+  const tags = [...svg.matchAll(/<g class="band[^>]*>/g)].map((m) => m[0]);
+  assert.equal(tags.length, b.size);
+  for (const t of tags) assert.match(t, /tabindex="0" role="img" aria-label="[^"]+ [\d,]+ MW"/);
+  assert.match(svg, /data-key="coal" tabindex="0" role="img" aria-label="Coal, 4,281 MW"/);
   assert.match(svg, /class="band f-coal"/);
   assert.match(svg, /class="band f-import"/);
   assert.match(svg, />NSW</);
