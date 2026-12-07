@@ -1,0 +1,654 @@
+{
+ "version": "4.5.20",
+ "created_at": "2026-12-07T17:55:02+11:00",
+ "success": true,
+ "data": [
+  {
+   "code": "CULCSF",
+   "code_display": "CULCSF",
+   "name": "Culcairn",
+   "network_id": "NEM",
+   "network_region": "NSW1",
+   "osm_way_id": "1304066718",
+   "location": {
+    "lat": -35.702717,
+    "lng": 146.963901
+   },
+   "boundary": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       146.9865298,
+       -35.6873632
+      ],
+      [
+       146.9659468,
+       -35.6847566
+      ],
+      [
+       146.9606802,
+       -35.6850107
+      ],
+      [
+       146.9574913,
+       -35.7016746
+      ],
+      [
+       146.9382921,
+       -35.6991811
+      ],
+      [
+       146.9467356,
+       -35.7263872
+      ],
+      [
+       146.9521659,
+       -35.7271763
+      ],
+      [
+       146.9550698,
+       -35.7104857
+      ],
+      [
+       146.9772785,
+       -35.713283
+      ],
+      [
+       146.9822853,
+       -35.7096048
+      ],
+      [
+       146.9865298,
+       -35.6873632
+      ]
+     ]
+    ]
+   },
+   "units": [
+    {
+     "code": "CUSF1",
+     "code_display": "CUSF1",
+     "fueltech_id": "solar_utility",
+     "status_id": "operating",
+     "capacity_registered": 466,
+     "capacity_maximum": 350,
+     "data_first_seen": "2025-06-10T00:05:00+10:00",
+     "data_last_seen": "2026-12-07T16:50:00+10:00",
+     "dispatch_type": "GENERATOR",
+     "commencement_date": "2025-09-30T00:00:00+10:00",
+     "commencement_date_specificity": "day",
+     "expected_operation_date": "2025-08-01T00:00:00+10:00",
+     "expected_operation_date_specificity": "month",
+     "expected_closure_date": "2060-01-01T00:00:00+10:00",
+     "expected_closure_date_specificity": "year",
+     "max_generation": 354.8921,
+     "max_generation_interval": "2026-11-07T11:55:00",
+     "created_at": "2024-11-29T05:26:51Z",
+     "updated_at": "2026-06-25T03:51:36Z"
+    }
+   ],
+   "updated_at": "2026-09-30T01:50:41Z",
+   "created_at": "2024-11-29T05:19:17Z"
+  },
+  {
+   "code": "ERARING",
+   "code_display": "ERARING",
+   "name": "Eraring",
+   "network_id": "NEM",
+   "network_region": "NSW1",
+   "osm_way_id": "395531577",
+   "location": {
+    "lat": -33.061039,
+    "lng": 151.51984
+   },
+   "boundary": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       151.5156965,
+       -33.058916
+      ],
+      [
+       151.5172995,
+       -33.0598941
+      ],
+      [
+       151.5171733,
+       -33.0599857
+      ],
+      [
+       151.5145925,
+       -33.0596117
+      ],
+      [
+       151.5142052,
+       -33.0614495
+      ],
+      [
+       151.5144582,
+       -33.0616285
+      ],
+      [
+       151.5141163,
+       -33.0634097
+      ],
+      [
+       151.5163649,
+       -33.0636994
+      ],
+      [
+       151.5173547,
+       -33.0638827
+      ],
+      [
+       151.5168746,
+       -33.0642235
+      ],
+      [
+       151.5166566,
+       -33.064691
+      ],
+      [
+       151.5162206,
+       -33.0672112
+      ],
+      [
+       151.5158167,
+       -33.0675551
+      ],
+      [
+       151.5137652,
+       -33.0681268
+      ],
+      [
+       151.5108182,
+       -33.0700418
+      ],
+      [
+       151.5070912,
+       -33.0726482
+      ],
+      [
+       151.505459,
+       -33.0733473
+      ],
+      [
+       151.5051507,
+       -33.0739855
+      ],
+      [
+       151.5060575,
+       -33.0747378
+      ],
+      [
+       151.5079618,
+       -33.0729521
+      ],
+      [
+       151.5088747,
+       -33.0723108
+      ],
+      [
+       151.5118882,
+       -33.0701937
+      ],
+      [
+       151.5132756,
+       -33.0719795
+      ],
+      [
+       151.5143116,
+       -33.0726635
+      ],
+      [
+       151.5144725,
+       -33.0727697
+      ],
+      [
+       151.5145264,
+       -33.0727591
+      ],
+      [
+       151.5164766,
+       -33.0723746
+      ],
+      [
+       151.5177189,
+       -33.0716223
+      ],
+      [
+       151.5181088,
+       -33.0711208
+      ],
+      [
+       151.5179184,
+       -33.0702165
+      ],
+      [
+       151.5174106,
+       -33.0694338
+      ],
+      [
+       151.518408,
+       -33.068408
+      ],
+      [
+       151.5187526,
+       -33.0675113
+      ],
+      [
+       151.5185739,
+       -33.0671595
+      ],
+      [
+       151.5189321,
+       -33.0667795
+      ],
+      [
+       151.520587,
+       -33.0670113
+      ],
+      [
+       151.5204525,
+       -33.0660066
+      ],
+      [
+       151.5203845,
+       -33.0655544
+      ],
+      [
+       151.52038,
+       -33.0648933
+      ],
+      [
+       151.5213095,
+       -33.0651023
+      ],
+      [
+       151.5212279,
+       -33.0657558
+      ],
+      [
+       151.5225246,
+       -33.0659952
+      ],
+      [
+       151.5230505,
+       -33.0655468
+      ],
+      [
+       151.5235402,
+       -33.0654898
+      ],
+      [
+       151.5246713,
+       -33.0595647
+      ],
+      [
+       151.5252901,
+       -33.0596131
+      ],
+      [
+       151.525336,
+       -33.059346
+      ],
+      [
+       151.5264106,
+       -33.0587532
+      ],
+      [
+       151.5272947,
+       -33.0584834
+      ],
+      [
+       151.5273355,
+       -33.0582022
+      ],
+      [
+       151.5266146,
+       -33.0571496
+      ],
+      [
+       151.5266464,
+       -33.056762
+      ],
+      [
+       151.525726,
+       -33.0566328
+      ],
+      [
+       151.5257577,
+       -33.056382
+      ],
+      [
+       151.5266917,
+       -33.0549722
+      ],
+      [
+       151.5267406,
+       -33.0546237
+      ],
+      [
+       151.5271253,
+       -33.0544463
+      ],
+      [
+       151.5274219,
+       -33.0538684
+      ],
+      [
+       151.5272632,
+       -33.0520937
+      ],
+      [
+       151.5272764,
+       -33.0518334
+      ],
+      [
+       151.5272999,
+       -33.0514919
+      ],
+      [
+       151.5279658,
+       -33.0510848
+      ],
+      [
+       151.5282479,
+       -33.0512227
+      ],
+      [
+       151.5281428,
+       -33.0506001
+      ],
+      [
+       151.5276758,
+       -33.0505013
+      ],
+      [
+       151.5268324,
+       -33.0513906
+      ],
+      [
+       151.5258803,
+       -33.0506457
+      ],
+      [
+       151.5258894,
+       -33.0495588
+      ],
+      [
+       151.525377,
+       -33.0489052
+      ],
+      [
+       151.5241574,
+       -33.0491674
+      ],
+      [
+       151.52382,
+       -33.0492383
+      ],
+      [
+       151.5236785,
+       -33.0494776
+      ],
+      [
+       151.5234547,
+       -33.0498563
+      ],
+      [
+       151.5232272,
+       -33.0502412
+      ],
+      [
+       151.5229071,
+       -33.0507827
+      ],
+      [
+       151.5228192,
+       -33.0509313
+      ],
+      [
+       151.5225732,
+       -33.0513475
+      ],
+      [
+       151.5222785,
+       -33.0514995
+      ],
+      [
+       151.5221016,
+       -33.0515907
+      ],
+      [
+       151.522088,
+       -33.0517959
+      ],
+      [
+       151.5221968,
+       -33.0518833
+      ],
+      [
+       151.5217207,
+       -33.0523223
+      ],
+      [
+       151.5194377,
+       -33.0544272
+      ],
+      [
+       151.5185938,
+       -33.0552053
+      ],
+      [
+       151.5174332,
+       -33.0577932
+      ],
+      [
+       151.5166393,
+       -33.0579389
+      ],
+      [
+       151.5161908,
+       -33.0580212
+      ],
+      [
+       151.5156965,
+       -33.058916
+      ]
+     ]
+    ]
+   },
+   "units": [
+    {
+     "code": "ER01",
+     "code_display": "ER01",
+     "fueltech_id": "coal_black",
+     "status_id": "operating",
+     "capacity_registered": 720,
+     "capacity_maximum": 750,
+     "emissions_factor_co2": 0.87,
+     "data_first_seen": "1998-12-07T02:40:00+10:00",
+     "data_last_seen": "2026-12-07T16:50:00+10:00",
+     "dispatch_type": "GENERATOR",
+     "commencement_date": "1982-01-01T00:00:00+10:00",
+     "commencement_date_specificity": "year",
+     "expected_closure_date": "2029-04-30T00:00:00+10:00",
+     "expected_closure_date_specificity": "day",
+     "max_generation": 752.325,
+     "max_generation_interval": "2012-03-21T09:25:00",
+     "created_at": "2023-10-18T04:34:50Z",
+     "updated_at": "2026-06-30T04:34:43Z"
+    },
+    {
+     "code": "ER02",
+     "code_display": "ER02",
+     "fueltech_id": "coal_black",
+     "status_id": "operating",
+     "capacity_registered": 720,
+     "capacity_maximum": 750,
+     "emissions_factor_co2": 0.87,
+     "data_first_seen": "1998-12-07T02:40:00+10:00",
+     "data_last_seen": "2026-12-07T16:50:00+10:00",
+     "dispatch_type": "GENERATOR",
+     "commencement_date": "1983-01-01T00:00:00+10:00",
+     "commencement_date_specificity": "year",
+     "expected_closure_date": "2029-04-30T00:00:00+10:00",
+     "expected_closure_date_specificity": "day",
+     "max_generation": 751.975,
+     "max_generation_interval": "2010-10-22T15:10:00",
+     "created_at": "2023-10-18T04:34:50Z",
+     "updated_at": "2026-06-30T04:34:53Z"
+    },
+    {
+     "code": "ER03",
+     "code_display": "ER03",
+     "fueltech_id": "coal_black",
+     "status_id": "operating",
+     "capacity_registered": 720,
+     "capacity_maximum": 750,
+     "emissions_factor_co2": 0.87,
+     "data_first_seen": "1998-12-07T02:40:00+10:00",
+     "data_last_seen": "2026-12-07T16:50:00+10:00",
+     "dispatch_type": "GENERATOR",
+     "commencement_date": "1983-01-01T00:00:00+10:00",
+     "commencement_date_specificity": "year",
+     "expected_closure_date": "2029-04-30T00:00:00+10:00",
+     "expected_closure_date_specificity": "day",
+     "max_generation": 786.825,
+     "max_generation_interval": "2011-07-18T18:30:00",
+     "created_at": "2023-10-18T04:34:50Z",
+     "updated_at": "2026-06-30T04:38:47Z"
+    },
+    {
+     "code": "ER04",
+     "code_display": "ER04",
+     "fueltech_id": "coal_black",
+     "status_id": "operating",
+     "capacity_registered": 720,
+     "capacity_maximum": 750,
+     "emissions_factor_co2": 0.87,
+     "data_first_seen": "1998-12-07T02:40:00+10:00",
+     "data_last_seen": "2026-12-07T16:50:00+10:00",
+     "dispatch_type": "GENERATOR",
+     "commencement_date": "1984-01-01T00:00:00+10:00",
+     "commencement_date_specificity": "year",
+     "expected_closure_date": "2029-04-30T00:00:00+10:00",
+     "expected_closure_date_specificity": "day",
+     "max_generation": 750.7,
+     "max_generation_interval": "2013-08-29T11:05:00",
+     "created_at": "2023-10-18T04:34:50Z",
+     "updated_at": "2026-06-30T04:38:55Z"
+    }
+   ],
+   "updated_at": "2026-03-17T23:43:24Z",
+   "created_at": "2023-10-18T04:34:50Z"
+  },
+  {
+   "code": "WTAHB",
+   "code_display": "WTAHB",
+   "name": "Waratah Super Battery",
+   "network_id": "NEM",
+   "network_region": "NSW1",
+   "osm_way_id": "1148721358",
+   "location": {
+    "lat": -33.215276,
+    "lng": 151.543465
+   },
+   "boundary": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       151.5415225,
+       -33.2149767
+      ],
+      [
+       151.5430768,
+       -33.2136245
+      ],
+      [
+       151.5454264,
+       -33.2155121
+      ],
+      [
+       151.5437917,
+       -33.216952
+      ],
+      [
+       151.5415225,
+       -33.2149767
+      ]
+     ]
+    ]
+   },
+   "units": [
+    {
+     "code": "WTAHB1",
+     "code_display": "WTAHB1",
+     "fueltech_id": "battery",
+     "status_id": "operating",
+     "capacity_registered": 1095.84,
+     "capacity_maximum": 850,
+     "capacity_storage": 1680,
+     "data_first_seen": "2024-09-03T00:05:00+10:00",
+     "data_last_seen": "2026-12-07T16:50:00+10:00",
+     "dispatch_type": "BIDIRECTIONAL",
+     "commencement_date": "2024-09-03T00:00:00+10:00",
+     "commencement_date_specificity": "day",
+     "expected_closure_date": "2065-01-01T00:00:00+10:00",
+     "expected_closure_date_specificity": "year",
+     "max_generation": 855.6267,
+     "max_generation_interval": "2025-10-14T16:15:00",
+     "created_at": "2024-10-01T04:40:30Z",
+     "updated_at": "2026-04-07T01:50:02Z"
+    },
+    {
+     "code": "WTAHB1G1",
+     "code_display": "0WTAHB1G1",
+     "fueltech_id": "battery_discharging",
+     "status_id": "operating",
+     "capacity_registered": 1095.84,
+     "capacity_maximum": 850,
+     "capacity_storage": 1680,
+     "data_first_seen": "2024-09-03T00:05:00+10:00",
+     "data_last_seen": "2026-12-07T16:45:00+10:00",
+     "dispatch_type": "GENERATOR",
+     "commencement_date": "2024-09-03T00:00:00+10:00",
+     "commencement_date_specificity": "day",
+     "expected_closure_date": "2065-01-01T00:00:00+10:00",
+     "expected_closure_date_specificity": "year",
+     "max_generation": 855.6267,
+     "max_generation_interval": "2025-10-14T16:15:00",
+     "created_at": "2024-11-09T10:31:57Z",
+     "updated_at": "2026-06-26T00:58:49Z"
+    },
+    {
+     "code": "WTAHB1L1",
+     "code_display": "0WTAHB1L1",
+     "fueltech_id": "battery_charging",
+     "status_id": "operating",
+     "capacity_registered": 1095.84,
+     "capacity_maximum": 850,
+     "capacity_storage": 1680,
+     "data_first_seen": "2024-09-30T16:00:00+10:00",
+     "data_last_seen": "2026-12-07T16:50:00+10:00",
+     "dispatch_type": "LOAD",
+     "commencement_date": "2024-09-03T00:00:00+10:00",
+     "commencement_date_specificity": "day",
+     "expected_closure_date": "2065-01-01T00:00:00+10:00",
+     "expected_closure_date_specificity": "year",
+     "max_generation": 849.9741,
+     "max_generation_interval": "2025-10-14T14:20:00",
+     "created_at": "2024-11-09T10:31:38Z",
+     "updated_at": "2026-06-26T00:59:03Z"
+    }
+   ],
+   "updated_at": "2026-08-14T00:15:42Z",
+   "created_at": "2024-10-01T04:40:38Z"
+  }
+ ],
+ "total_records": 131
+}

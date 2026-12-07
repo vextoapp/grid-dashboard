@@ -173,6 +173,16 @@ test('parseOeFacilities maps units to a facility with location and capacity', ()
   assert.equal(by.TUMUT3.fuel, 'hydro'); // pumped hydro counts as hydro
 });
 
+test('parseOeFacilities: capacity is what a station can send to the grid; a battery counts once (real OE response)', () => {
+  const by = Object.fromEntries(parseOeFacilities(json('oe-facilities-real.json')).map((x) => [x.code, x]));
+  // Each battery is listed three times (battery, discharging, charging); the live AEMO reading is on the bidirectional unit.
+  assert.equal(by.WTAHB.capacityMw, 850);
+  assert.deepEqual(by.WTAHB.duids, ['WTAHB1']);
+  assert.equal(by.WTAHB.fuel, 'battery');
+  assert.equal(by.CULCSF.capacityMw, 350); // registered 466, grid limit 350
+  assert.equal(by.ERARING.capacityMw, 2880); // registered 720 per unit is below the 750 maximum
+});
+
 test('parseOeFacilities skips facilities without a location', () => {
   assert.ok(!parseOeFacilities(json('oe-facilities.json')).some((x) => x.code === 'NOLOC'));
 });
