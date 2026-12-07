@@ -3,6 +3,10 @@ const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;
 export const esc = (s: unknown): string => String(s).replace(/[&<>"']/g, (c) => ENTITIES[c]);
 
 const aud = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' });
+// Whole megawatts, "4,281 MW", and SVG coordinates to one decimal place without a trailing ".0".
+export const mwText = (mw: number): string => `${Math.round(mw).toLocaleString('en-AU')} MW`;
+export const f = (n: number): string => n.toFixed(1).replace(/\.0$/, '');
+
 export const dollars = (cents: number): string => aud.format(cents / 100);
 
 // Set at startup from a hash of app.css and grid.js, so a deploy never serves a day-old stylesheet or script from caches.

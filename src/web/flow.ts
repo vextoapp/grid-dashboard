@@ -2,7 +2,7 @@
 // businesses, batteries and neighbouring states take it away on the right. Band thickness is power.
 // Sized for a 320-wide viewBox: 14-unit labels still render at 11 px or more when a phone gives it 252 px.
 // Long labels wrap onto extra lines.
-import { esc } from './html.ts';
+import { esc, f, mwText } from './html.ts';
 import type { Picture, Source, Sink } from '../engine/picture.ts';
 
 const W = 320;
@@ -20,7 +20,6 @@ const R_CURVE = BAR_X + BAR_W, R_STRAIGHT = 204;      // and leave it between R_
 const R_TEXT_X = R_STRAIGHT + 4;
 const OFF_END = 124;        // switched-off bands stop well short of NSW
 
-const mwText = (mw: number) => `${Math.round(mw).toLocaleString('en-AU')} MW`;
 const slug = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
 const colour = (key: Source['key'] | Sink['key'], side: 'in' | 'out'): string =>
   side === 'out' ? (key === 'homes' ? 'f-nsw' : key === 'battery' ? 'f-battery' : 'f-import')
@@ -68,8 +67,6 @@ function stack(rows: Row[]): number {
   });
   return Math.max(0, y - GAP);
 }
-
-const f = (n: number) => n.toFixed(1).replace(/\.0$/, '');
 
 function label(r: Row, x: number, dy: number): string {
   const spans = r.lines.map((l, i) => `<tspan x="${x}" y="${f(r.ty + dy + i * LINE)}">${esc(l)}</tspan>`).join('');

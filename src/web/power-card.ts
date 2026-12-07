@@ -1,14 +1,13 @@
 // "Where your power comes from": the summary sentence, a switch between the flow and the map, and chips.
 // Both views are in the HTML. Without JS they show one under the other; /public/grid.js adds the `js` class to
 // <html>, which turns the pair into a two-button switch.
-import { esc } from './html.ts';
+import { esc, mwText } from './html.ts';
 import { flowSvg, flowTable } from './flow.ts';
 import { mapSvg } from './map.ts';
 import { homesFor, summarySentence, type Picture } from '../engine/picture.ts';
 import type { HomeView } from './page-home.ts';
 import { fmtTime } from '../time.ts';
 
-const mwText = (mw: number) => `${Math.round(mw).toLocaleString('en-AU')} MW`;
 const DEMAND: Record<NonNullable<Picture['demandNote']>, string> = { high: 'demand above normal', low: 'demand below normal', normal: 'demand normal' };
 
 function chips(p: Picture): string {

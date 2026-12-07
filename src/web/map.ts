@@ -3,7 +3,7 @@
 // a soft patch over the east coast stands for rooftop solar, which has no single location.
 // Sized for a 320-wide viewBox like the flow, so 14-unit labels stay at 11 px or more down to 252 px wide.
 import type { DatabaseSync } from 'node:sqlite';
-import { esc } from './html.ts';
+import { esc, f, mwText } from './html.ts';
 import { project, VIEW_W, VIEW_H, NSW_PATH, ACT_PATH, NEIGHBOURS_PATH } from './nsw-outline.ts';
 import type { Picture } from '../engine/picture.ts';
 import type { Neighbour } from '../sources/dispatch.ts';
@@ -28,8 +28,6 @@ const LINKS: Record<Neighbour, { lat: number; lng: number; out: [number, number]
 const FUEL_WORDS: Record<string, string> = { battery: 'big battery', distillate: 'diesel and oil' };
 const fuelClass = (fuel: string) =>
   ['coal', 'gas', 'hydro', 'wind', 'solar', 'battery'].includes(fuel) ? `f-${fuel}` : 'f-other';
-const mwText = (mw: number) => `${Math.round(mw).toLocaleString('en-AU')} MW`;
-const f = (n: number) => n.toFixed(1).replace(/\.0$/, '');
 
 // Unit readings arrive every 5 minutes. Older than 15 minutes (two missed runs plus NEMWeb's lag) they no longer
 // describe "now", so the station shows "live output unavailable"; the border arrows use the same limit.
