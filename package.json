@@ -2,6 +2,12 @@
   "name": "grid-dashboard",
   "version": "1.0.0",
   "description": "When to run big appliances on the NSW/ACT grid: live grid, forecasts and home solar",
+  "license": "MIT",
+  "homepage": "https://grid.wattsweekly.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vextoapp/grid-dashboard.git"
+  },
   "private": true,
   "type": "module",
   "engines": {

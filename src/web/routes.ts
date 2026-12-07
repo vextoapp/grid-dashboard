@@ -78,6 +78,8 @@ export function route(req: Req, ctx: Ctx, privateRoute?: (req: Req, ctx: Ctx) =>
   return finish(res ?? notFound(), req, isPublic);
 }
 
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'";
+
 function finish(res: Res, req: Req, isPublic: boolean): Res {
   const h = res.headers;
   if (isPublic) h['cache-control'] ??= 'public, max-age=60';
@@ -85,9 +87,8 @@ function finish(res: Res, req: Req, isPublic: boolean): Res {
     h['cache-control'] = 'private, no-store';
     h['x-robots-tag'] = 'noindex';
   }
-  h['content-security-policy'] = req.url.pathname === '/embed'
-    ? 'frame-ancestors https://wattsweekly.com https://www.wattsweekly.com'
-    : "frame-ancestors 'none'";
+  // Same-origin everything: no inline script or style attribute anywhere (the plan picker's script lives in grid.js).
+  h['content-security-policy'] = `${CSP}; frame-ancestors ${req.url.pathname === '/embed' ? 'https://wattsweekly.com https://www.wattsweekly.com' : "'none'"}`;
   h['x-content-type-options'] = 'nosniff';
   return res;
 }

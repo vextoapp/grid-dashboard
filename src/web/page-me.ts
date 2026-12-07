@@ -1,6 +1,7 @@
 // The private page (grid.vexto.app): Mohammad's plan, solar, today's cost, the charge log and the proof numbers.
 import { dollars, esc, layout } from './html.ts';
 import { dayRibbon } from './chart.ts';
+import { powerCard } from './power-card.ts';
 import { applianceRows, heatingCard, rankFor, verdictLine, type HomeView } from './page-home.ts';
 import { fmtTime } from '../time.ts';
 
@@ -32,13 +33,13 @@ export function renderMe(v: MeView): string {
     ? `<ul class="plain">${v.battery.map((b) => `<li>${b.sizeKwh} kWh battery: about ${dollars(b.yearlySavingC)} a year</li>`).join('')}</ul><p class="note">From ${v.battery[0].daysUsed} days of your own export and evening import. Assumes 90% usable capacity and the 7c feed-in all day.</p>`
     : '<p>Needs 30 days of inverter data. Connect the SolaX inverter to start the clock.</p>';
   const body = `
+<main id="main">
 <header class="top">
   <p class="where">Your plan, updated ${esc(fmtTime(h.generatedAt))}</p>
   <h1 class="verdict verdict-${h.verdict}">${esc(verdictLine(h))}</h1>
   <p class="live">${esc(solar)}</p>
   <p class="live">${esc(today)}</p>
 </header>
-<main id="main">
   <figure class="day">${dayRibbon(h.slots, best, rankFor(h.plan))}<figcaption>Next 24 hours on your plan and your solar.</figcaption></figure>
   <form class="charge" method="post" action="/me/charge">
     <input type="hidden" name="kwh" value="${esc(v.kwhToAdd)}">
@@ -52,6 +53,7 @@ export function renderMe(v: MeView): string {
   </section>
   <section><h2>Was the advice right?</h2>${accuracy}</section>
   <section><h2>What a home battery would save</h2>${battery}</section>
+  ${powerCard(h)}
   ${heatingCard(h.plan, h.slots[0])}
 </main>`;
   return layout('Your grid', body, { noindex: true });

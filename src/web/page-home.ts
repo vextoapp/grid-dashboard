@@ -1,11 +1,16 @@
-// The public dashboard: verdict, the 24-hour ribbon, a row per appliance, plan picker, detail charts, mix, heating.
-import { dollars, esc, layout, ATTRIBUTION } from './html.ts';
-import { dayRibbon, lineChart, mixBars } from './chart.ts';
+// The public dashboard: verdict, the 24-hour ribbon, a row per appliance, plan picker, where the power comes from, detail charts, heating, the year's records and how we get the data.
+import { dollars, esc, layout } from './html.ts';
+import { dayRibbon, lineChart } from './chart.ts';
+import { powerCard } from './power-card.ts';
+import { recordsStrip, type Records } from '../records.ts';
 import { PLAN_TYPES, type Custom } from './params.ts';
 import { DISTRIBUTORS, type Distributor } from '../engine/defaults.ts';
 import { costC } from '../engine/tariffs.ts';
 import { fmtRange, fmtTime } from '../time.ts';
 import type { Appliance, Live, Plan, PlanType, Slot, Verdict, Window } from '../engine/types.ts';
+import type { Picture } from '../engine/picture.ts';
+import type { Station } from './map.ts';
+import { dataJourney, type Fresh } from './journey.ts';
 
 export type ApplianceAdvice = { appliance: Appliance; best: Window | null; worst: Window | null };
 export type HomeView = {
@@ -19,6 +24,10 @@ export type HomeView = {
   distributor: Distributor;
   generatedAt: number;
   custom?: Custom; // rates the reader typed; empty means the network's typical rates
+  picture: Picture | null; // what NSW is running on now; null until the collector has a grid row with a mix
+  stations: Station[];
+  records: Records;
+  fresh: Fresh; // when each public source last fetched successfully
 };
 
 const cents = (c: number | null) => (c === null ? '' : `${c.toFixed(1)}c/kWh`);
@@ -75,14 +84,7 @@ function planPicker(v: HomeView): string {
   <label>Solar feed-in (c/kWh) <input name="fit" type="number" step="0.01" min="0" max="200" inputmode="decimal" autocomplete="off" value="${esc(v.custom?.fit ?? '')}" placeholder="${esc(v.plan.fitC)}"></label>
   <button type="submit">Show my times</button>
   <p class="note">Leave the rates empty to use typical ones for your network, or enter yours from your bill.</p>
-</form>
-<script>
-try {
-  var f = document.querySelector('.picker');
-  if (!location.search && localStorage.getItem('grid-plan')) location.replace('/?' + localStorage.getItem('grid-plan'));
-  f.addEventListener('submit', function () { localStorage.setItem('grid-plan', new URLSearchParams(new FormData(f)).toString()); });
-} catch (e) {}
-</script>`;
+</form>`;
 }
 
 export function heatingCard(plan: Plan, slot: Slot | undefined): string {
@@ -109,12 +111,12 @@ export function renderHome(v: HomeView): string {
   const labels = v.slots.map((s) => fmtTime(s.start));
   const typicalCount = v.slots.filter((s) => s.typical).length;
   const body = `
+<main id="main">
 <header class="top">
   <p class="where">Canberra and NSW grid, updated ${esc(fmtTime(v.generatedAt))}</p>
   <h1 class="verdict verdict-${v.verdict}">${esc(verdictLine(v))}</h1>
   ${liveLine ? `<p class="live">${esc(liveLine)}</p>` : ''}
 </header>
-<main id="main">
   <figure class="day">
     ${dayRibbon(v.slots, best, rankFor(v.plan))}
     <figcaption>Next 24 hours for your plan. Green is better, plum is worse; the yellow line is solar output.${typicalCount ? ` Faded cells use the typical pattern, not a forecast.` : ''}</figcaption>
@@ -124,20 +126,20 @@ export function renderHome(v: HomeView): string {
     <ul class="rows">${applianceRows(v)}</ul>
   </section>
   ${planPicker(v)}
+  ${powerCard(v)}
   <section class="details">
     <h2>The next 24 hours in detail</h2>
     ${lineChart([{ label: 'Cost for your plan', values: v.slots.map((s) => costC(v.plan, s, 2)), unit: 'c/kWh' }], labels)}
     ${lineChart([{ label: 'Renewable share', values: v.slots.map((s) => Math.round(s.renewShare * 100)), unit: '% renewable' }], labels)}
     ${lineChart([{ label: 'Emissions', values: v.slots.map((s) => Math.round(s.gKwh)), unit: 'g CO₂/kWh' }], labels)}
   </section>
-  ${live ? `<section><h2>Where NSW's power is coming from now</h2>${mixBars(live.mix)}</section>` : ''}
   ${heatingCard(v.plan, v.slots[0])}
-</main>
-<footer>
-  <p>${esc(ATTRIBUTION)}. Forecasts are estimates. <a href="/patterns">Patterns over the year</a></p>
-</footer>`;
+  ${recordsStrip(v.records)}
+  ${dataJourney(v.fresh, v.generatedAt)}
+</main>`;
   return layout('Grid right now', body, {
     description: 'When to charge the car or run the dishwasher, washing machine or aircon on the Canberra and NSW grid.',
     canonical: 'https://grid.wattsweekly.com/',
+    gridCurrent: true,
   });
 }

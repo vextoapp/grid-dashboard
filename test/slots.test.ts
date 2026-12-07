@@ -17,7 +17,7 @@ function seed() {
     const sunny = new Date(t).getUTCHours() < 8; // daytime in Canberra
     const mix = { coal: 5000, solar: sunny ? 3000 : 0, wind: 500, hydro: 400 };
     const total = 5000 + (sunny ? 3000 : 0) + 900;
-    rows.push({ ts: t, price: sunny ? 20 : 150, demand: 8000, mix, emissionsT: 5000 * 0.9 / 12 * (total / total) });
+    rows.push({ ts: t, price: sunny ? 20 : 150, demand: 8000, mix, emissionsT: 5000 * 0.9 / 12 * (total / total), rooftopMw: null, curtailSolarMw: null, curtailWindMw: null });
   }
   upsertGrid(db, rows);
   return db;
@@ -46,7 +46,7 @@ test('48 half-hour slots from the current half hour; forecast slots are not typi
 test('no weather means no solar; weather gives an estimate; live SolaX overrides now for home plans', () => {
   const db = seed();
   assert.equal(buildSlots(db, NOW, plan)[0].solarKw, 0);
-  upsertWeather(db, [{ ts: Date.UTC(2026, 11, 2, 2), gti: 1000 }, { ts: Date.UTC(2026, 11, 2, 3), gti: 1000 }]);
+  upsertWeather(db, [{ ts: Date.UTC(2026, 11, 2, 2), gti: 1000, tempCbr: null, tempSyd: null }, { ts: Date.UTC(2026, 11, 2, 3), gti: 1000, tempCbr: null, tempSyd: null }]);
   assert.ok(Math.abs(buildSlots(db, NOW, plan)[0].solarKw - 6.6 * 0.8) < 1e-9);
   insertHome(db, { ts: NOW - 120_000, pvW: 2500, feedinW: 0, yieldToday: 1, feedinTotal: 1, consumeTotal: 1 });
   assert.equal(buildSlots(db, NOW, { ...plan, home: true })[0].solarKw, 2.5);
@@ -61,7 +61,7 @@ test('liveNow: newest row, or null when older than 30 minutes', () => {
 
 test('liveNow uses the last known intensity when the newest row has no emissions yet', () => {
   const db = seed();
-  upsertGrid(db, [{ ts: NOW - 60_000, price: 50, demand: 8000, mix: { coal: 5000, solar: 3000, wind: 500, hydro: 400 }, emissionsT: null }]);
+  upsertGrid(db, [{ ts: NOW - 60_000, price: 50, demand: 8000, mix: { coal: 5000, solar: 3000, wind: 500, hydro: 400 }, emissionsT: null, rooftopMw: null, curtailSolarMw: null, curtailWindMw: null }]);
   const live = liveNow(db, NOW)!;
   assert.equal(live.ts, NOW - 60_000);
   assert.ok(live.gKwh > 100);
@@ -78,7 +78,7 @@ test('history (typical values) is computed once per half-hour and reused', () =>
 
 test('liveNow skips a newest row that has price but no generation yet', () => {
   const db = seed();
-  upsertGrid(db, [{ ts: NOW - 60_000, price: 50, demand: 8000, mix: {}, emissionsT: null }]);
+  upsertGrid(db, [{ ts: NOW - 60_000, price: 50, demand: 8000, mix: {}, emissionsT: null, rooftopMw: null, curtailSolarMw: null, curtailWindMw: null }]);
   const live = liveNow(db, NOW)!;
   assert.ok(live);
   assert.ok(live.ts < NOW - 60_000);

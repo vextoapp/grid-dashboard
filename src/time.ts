@@ -6,6 +6,7 @@ const parts = new Intl.DateTimeFormat('en-AU', {
   timeZone: TZ, hourCycle: 'h23', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
 });
 const short = new Intl.DateTimeFormat('en-AU', { timeZone: TZ, hour: 'numeric', minute: '2-digit', hour12: true });
+const day = new Intl.DateTimeFormat('en-AU', { timeZone: TZ, day: 'numeric', month: 'short' });
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 // "2026/12/02 18:00:00" or "2026-12-02 18:00:00", read as NEM time.
@@ -56,4 +57,9 @@ export function fmtTime(ms: number): string {
 
 export function fmtRange(a: number, b: number): string {
   return `${fmtTime(a)}–${fmtTime(b)}`;
+}
+
+// "14 Oct"
+export function fmtDay(ms: number): string {
+  return day.format(ms);
 }

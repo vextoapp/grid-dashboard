@@ -1,0 +1,348 @@
+{
+ "version": "4.5.20",
+ "response_status": "OK",
+ "success": true,
+ "_note": "Hand-written to the documented /facilities/ shape (anonymous capture returned 401). Replace with a real capture when a key is available.",
+ "data": [
+  {
+   "code": "BAYSWATER",
+   "name": "Bayswater",
+   "network_id": "NEM",
+   "network_region": "NSW1",
+   "description": null,
+   "npi_id": null,
+   "location": {
+    "lat": -32.3361,
+    "lng": 150.9489
+   },
+   "units": [
+    {
+     "code": "BW01",
+     "fueltech_id": "coal_black",
+     "status_id": "operating",
+     "capacity_registered": 660,
+     "dispatch_type": "GENERATOR"
+    },
+    {
+     "code": "BW02",
+     "fueltech_id": "coal_black",
+     "status_id": "operating",
+     "capacity_registered": 660,
+     "dispatch_type": "GENERATOR"
+    },
+    {
+     "code": "BW03",
+     "fueltech_id": "coal_black",
+     "status_id": "operating",
+     "capacity_registered": 660,
+     "dispatch_type": "GENERATOR"
+    },
+    {
+     "code": "BW04",
+     "fueltech_id": "coal_black",
+     "status_id": "operating",
+     "capacity_registered": 660,
+     "dispatch_type": "GENERATOR"
+    },
+    {
+     "code": "BW05",
+     "fueltech_id": "coal_black",
+     "status_id": "retired",
+     "capacity_registered": 1000,
+     "dispatch_type": "GENERATOR"
+    }
+   ]
+  },
+  {
+   "code": "ERARING",
+   "name": "Eraring",
+   "network_id": "NEM",
+   "network_region": "NSW1",
+   "description": null,
+   "npi_id": null,
+   "location": {
+    "lat": -33.06,
+    "lng": 151.52
+   },
+   "units": [
+    {
+     "code": "ER01",
+     "fueltech_id": "coal_black",
+     "status_id": "operating",
+     "capacity_registered": 720,
+     "dispatch_type": "GENERATOR"
+    },
+    {
+     "code": "ER02",
+     "fueltech_id": "coal_black",
+     "status_id": "operating",
+     "capacity_registered": 720,
+     "dispatch_type": "GENERATOR"
+    },
+    {
+     "code": "ER03",
+     "fueltech_id": "coal_black",
+     "status_id": "operating",
+     "capacity_registered": 720,
+     "dispatch_type": "GENERATOR"
+    },
+    {
+     "code": "ER04",
+     "fueltech_id": "coal_black",
+     "status_id": "operating",
+     "capacity_registered": 720,
+     "dispatch_type": "GENERATOR"
+    }
+   ]
+  },
+  {
+   "code": "TALLAWARRA",
+   "name": "Tallawarra",
+   "network_id": "NEM",
+   "network_region": "NSW1",
+   "description": null,
+   "npi_id": null,
+   "location": {
+    "lat": -34.5161,
+    "lng": 150.824
+   },
+   "units": [
+    {
+     "code": "TALWA1",
+     "fueltech_id": "gas_ccgt",
+     "status_id": "operating",
+     "capacity_registered": 435,
+     "dispatch_type": "GENERATOR"
+    }
+   ]
+  },
+  {
+   "code": "COLONGRA",
+   "name": "Colongra",
+   "network_id": "NEM",
+   "network_region": "NSW1",
+   "description": null,
+   "npi_id": null,
+   "location": {
+    "lat": -33.24,
+    "lng": 151.55
+   },
+   "units": [
+    {
+     "code": "COLNSG1",
+     "fueltech_id": "gas_ocgt",
+     "status_id": "operating",
+     "capacity_registered": 181,
+     "dispatch_type": "GENERATOR"
+    },
+    {
+     "code": "COLNSG2",
+     "fueltech_id": "gas_ocgt",
+     "status_id": "operating",
+     "capacity_registered": 181,
+     "dispatch_type": "GENERATOR"
+    }
+   ]
+  },
+  {
+   "code": "TUMUT3",
+   "name": "Tumut 3",
+   "network_id": "NEM",
+   "network_region": "NSW1",
+   "description": null,
+   "npi_id": null,
+   "location": {
+    "lat": -35.62,
+    "lng": 148.28
+   },
+   "units": [
+    {
+     "code": "TUMUT3",
+     "fueltech_id": "hydro",
+     "status_id": "operating",
+     "capacity_registered": 1500,
+     "dispatch_type": "GENERATOR"
+    },
+    {
+     "code": "SHPUMP",
+     "fueltech_id": "pumps",
+     "status_id": "operating",
+     "capacity_registered": 600,
+     "dispatch_type": "LOAD"
+    }
+   ]
+  },
+  {
+   "code": "GUTHEGA",
+   "name": "Guthega",
+   "network_id": "NEM",
+   "network_region": "NSW1",
+   "description": null,
+   "npi_id": null,
+   "location": {
+    "lat": -36.37,
+    "lng": 148.38
+   },
+   "units": [
+    {
+     "code": "GUTHEGA",
+     "fueltech_id": "hydro",
+     "status_id": "operating",
+     "capacity_registered": 60,
+     "dispatch_type": "GENERATOR"
+    }
+   ]
+  },
+  {
+   "code": "SAPPHIRE",
+   "name": "Sapphire Wind Farm",
+   "network_id": "NEM",
+   "network_region": "NSW1",
+   "description": null,
+   "npi_id": null,
+   "location": {
+    "lat": -29.45,
+    "lng": 151.59
+   },
+   "units": [
+    {
+     "code": "SAPHWF1",
+     "fueltech_id": "wind",
+     "status_id": "operating",
+     "capacity_registered": 270,
+     "dispatch_type": "GENERATOR"
+    }
+   ]
+  },
+  {
+   "code": "NYNGAN",
+   "name": "Nyngan Solar Plant",
+   "network_id": "NEM",
+   "network_region": "NSW1",
+   "description": null,
+   "npi_id": null,
+   "location": {
+    "lat": -31.55,
+    "lng": 147.17
+   },
+   "units": [
+    {
+     "code": "NYNGAN1",
+     "fueltech_id": "solar_utility",
+     "status_id": "operating",
+     "capacity_registered": 102,
+     "dispatch_type": "GENERATOR"
+    }
+   ]
+  },
+  {
+   "code": "WALLGROVE",
+   "name": "Wallgrove Battery",
+   "network_id": "NEM",
+   "network_region": "NSW1",
+   "description": null,
+   "npi_id": null,
+   "location": {
+    "lat": -33.79,
+    "lng": 150.87
+   },
+   "units": [
+    {
+     "code": "WALGRV1",
+     "fueltech_id": "battery_discharging",
+     "status_id": "operating",
+     "capacity_registered": 50,
+     "dispatch_type": "GENERATOR"
+    },
+    {
+     "code": "WALGRV1L",
+     "fueltech_id": "battery_charging",
+     "status_id": "operating",
+     "capacity_registered": 50,
+     "dispatch_type": "LOAD"
+    }
+   ]
+  },
+  {
+   "code": "NOLOC",
+   "name": "No Location Plant",
+   "network_id": "NEM",
+   "network_region": "NSW1",
+   "description": null,
+   "npi_id": null,
+   "location": null,
+   "units": [
+    {
+     "code": "NOLOC1",
+     "fueltech_id": "gas_ocgt",
+     "status_id": "operating",
+     "capacity_registered": 10,
+     "dispatch_type": "GENERATOR"
+    }
+   ]
+  },
+  {
+   "code": "OLDGAS",
+   "name": "Retired Gas Plant",
+   "network_id": "NEM",
+   "network_region": "NSW1",
+   "description": null,
+   "npi_id": null,
+   "location": {
+    "lat": -33.0,
+    "lng": 151.0
+   },
+   "units": [
+    {
+     "code": "OLD1",
+     "fueltech_id": "gas_steam",
+     "status_id": "retired",
+     "capacity_registered": 300,
+     "dispatch_type": "GENERATOR"
+    }
+   ]
+  },
+  {
+   "code": "NULLLAT",
+   "name": "Null Latitude Plant",
+   "network_id": "NEM",
+   "network_region": "NSW1",
+   "description": null,
+   "npi_id": null,
+   "location": {
+    "lat": null,
+    "lng": 151.0
+   },
+   "units": [
+    {
+     "code": "NULLLAT1",
+     "fueltech_id": "solar_utility",
+     "status_id": "operating",
+     "capacity_registered": 20,
+     "dispatch_type": "GENERATOR"
+    }
+   ]
+  },
+  {
+   "code": "BAYSWATER",
+   "name": "Bayswater (duplicate)",
+   "network_id": "NEM",
+   "network_region": "NSW1",
+   "description": null,
+   "npi_id": null,
+   "location": {
+    "lat": -32.4,
+    "lng": 150.9
+   },
+   "units": [
+    {
+     "code": "BWDUP1",
+     "fueltech_id": "coal_black",
+     "status_id": "operating",
+     "capacity_registered": 5,
+     "dispatch_type": "GENERATOR"
+    }
+   ]
+  }
+ ]
+}

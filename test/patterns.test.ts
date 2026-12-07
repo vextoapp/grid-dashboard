@@ -5,7 +5,7 @@ import { upsertGrid } from '../src/store.ts';
 import { hourlyPattern, greenestHour } from '../src/patterns.ts';
 
 const NOW = Date.UTC(2026, 11, 20);
-const row = (ts: number, coal: number, solar: number) => ({ ts, price: 50, demand: 8000, mix: { coal, solar }, emissionsT: (coal * 0.9) / 12 });
+const row = (ts: number, coal: number, solar: number) => ({ ts, price: 50, demand: 8000, mix: { coal, solar }, emissionsT: (coal * 0.9) / 12, rooftopMw: null, curtailSolarMw: null, curtailWindMw: null });
 
 test('hourlyPattern buckets by Canberra local hour (DST aware)', () => {
   const db = openDb(':memory:');

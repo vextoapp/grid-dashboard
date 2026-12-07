@@ -11,12 +11,16 @@ export function openDb(path = process.env.GRID_DB ?? 'data/grid.db'): DatabaseSy
     PRAGMA busy_timeout = 5000;
 
     -- NSW1 actuals. mix is JSON {fueltech_group: MW}; emissions_t is tonnes over the interval.
+    -- rooftop_mw is included in mix.solar; curtail_* is solar/wind switched off (MW).
     CREATE TABLE IF NOT EXISTS grid_5m (
       ts          INTEGER PRIMARY KEY,
       price       REAL,
       demand      REAL,
       mix         TEXT,
-      emissions_t REAL
+      emissions_t REAL,
+      rooftop_mw    REAL,
+      curtail_solar REAL,
+      curtail_wind  REAL
     ) STRICT;
 
     -- Latest AEMO pre-dispatch forecast per half-hour (period ending).
@@ -37,7 +41,9 @@ export function openDb(path = process.env.GRID_DB ?? 'data/grid.db'): DatabaseSy
     -- Open-Meteo global tilted irradiance, W/m² mean over the hour ending at ts.
     CREATE TABLE IF NOT EXISTS weather_1h (
       ts  INTEGER PRIMARY KEY,
-      gti REAL
+      gti REAL,
+      temp_cbr REAL,
+      temp_syd REAL
     ) STRICT;
 
     -- SolaX readings: power in W, energy in kWh (totals are lifetime counters).
@@ -48,6 +54,32 @@ export function openDb(path = process.env.GRID_DB ?? 'data/grid.db'): DatabaseSy
       yield_today   REAL,
       feedin_total  REAL,
       consume_total REAL
+    ) STRICT;
+
+    -- AEMO metered flow on each interconnector, per 5 minutes (ts = interval end). Positive runs from the first region in the id to the second.
+    CREATE TABLE IF NOT EXISTS flows_5m (
+      ts INTEGER NOT NULL,
+      id TEXT NOT NULL,
+      mw REAL NOT NULL,
+      PRIMARY KEY (ts, id)
+    ) STRICT;
+
+    -- Latest output of every power station unit (DUID), replaced on each run. ts = interval end.
+    CREATE TABLE IF NOT EXISTS unit_now (
+      duid TEXT PRIMARY KEY,
+      ts   INTEGER NOT NULL,
+      mw   REAL NOT NULL
+    ) STRICT;
+
+    -- NSW power stations from Open Electricity, replaced once a day. duids is a JSON array of unit codes.
+    CREATE TABLE IF NOT EXISTS facilities (
+      code        TEXT PRIMARY KEY,
+      name        TEXT NOT NULL,
+      fuel        TEXT NOT NULL,
+      lat         REAL NOT NULL,
+      lng         REAL NOT NULL,
+      capacity_mw REAL NOT NULL,
+      duids       TEXT NOT NULL
     ) STRICT;
 
     CREATE TABLE IF NOT EXISTS recommendations (
@@ -76,6 +108,13 @@ export function openDb(path = process.env.GRID_DB ?? 'data/grid.db'): DatabaseSy
       value TEXT NOT NULL
     ) STRICT;
   `);
+  // Columns added after the first release: older databases get them here.
+  const addColumns = (table: string, cols: string[]) => {
+    const have = (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name);
+    for (const col of cols) if (!have.includes(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} REAL`);
+  };
+  addColumns('grid_5m', ['rooftop_mw', 'curtail_solar', 'curtail_wind']);
+  addColumns('weather_1h', ['temp_cbr', 'temp_syd']);
   return db;
 }
 

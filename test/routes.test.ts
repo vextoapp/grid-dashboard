@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { openDb } from '../src/db.ts';
 import { route, type Ctx } from '../src/web/routes.ts';
 
-const ctx = (): Ctx => ({ db: openDb(':memory:'), now: Date.UTC(2026, 11, 2, 2), statics: new Map([['/public/app.css', { type: 'text/css', body: Buffer.from('a{}') }]]), me: null });
+const ctx = (): Ctx => ({ db: openDb(':memory:'), now: Date.UTC(2026, 11, 2, 2), statics: new Map([['/public/app.css', { type: 'text/css', body: Buffer.from('a{}') }], ['/public/grid.js', { type: 'text/javascript; charset=utf-8', body: Buffer.from('1') }]]), me: null });
 const get = (host: string, path: string, c = ctx()) => route({ method: 'GET', host, url: new URL(`https://${host}${path}`), headers: host === 'grid.vexto.app' ? { 'cf-access-jwt-assertion': 'x' } : {} }, c);
 
 test('public host never serves private paths', () => {
@@ -24,17 +24,67 @@ test('public pages are cacheable at the edge and not frameable', () => {
   assert.equal(r.headers['cache-control'], 'public, max-age=60');
   assert.match(r.headers['content-security-policy'], /frame-ancestors 'none'/);
   assert.match(String(r.body), /Open Electricity/);
+  assert.match(String(r.body), /Live data is catching up/); // empty database: no picture, page still renders
+});
+
+test('public /grid.js is served with a long cache and a version query', () => {
+  const js = get('grid.wattsweekly.com', '/public/grid.js');
+  assert.equal(js.status, 200);
+  assert.equal(js.headers['content-type'], 'text/javascript; charset=utf-8');
+  assert.equal(js.headers['cache-control'], 'public, max-age=86400');
+  assert.match(String(get('grid.wattsweekly.com', '/').body), /<script src="\/public\/grid\.js\?v=[^"]+" defer>/);
 });
 
 test('embed may be framed by WattsWeekly only', () => {
   const r = get('grid.wattsweekly.com', '/embed');
-  assert.equal(r.headers['content-security-policy'], 'frame-ancestors https://wattsweekly.com https://www.wattsweekly.com');
+  assert.equal(r.headers['content-security-policy'], `${CSP_BASE}; frame-ancestors https://wattsweekly.com https://www.wattsweekly.com`);
+});
+
+const CSP_BASE = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'";
+
+test('every response carries a same-origin CSP; only the embed may be framed', () => {
+  for (const [host, path] of [['grid.wattsweekly.com', '/'], ['grid.wattsweekly.com', '/patterns'], ['grid.vexto.app', '/me'], ['grid.wattsweekly.com', '/nope']]) {
+    assert.equal(get(host, path).headers['content-security-policy'], `${CSP_BASE}; frame-ancestors 'none'`, path);
+  }
+});
+
+test('pages have no inline scripts or style attributes (the CSP would block them)', () => {
+  for (const [host, path] of [['grid.wattsweekly.com', '/'], ['grid.wattsweekly.com', '/patterns'], ['grid.wattsweekly.com', '/embed'], ['grid.vexto.app', '/me']]) {
+    const html = String(get(host, path).body);
+    assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)[^>]*>/, `${path}: inline script`);
+    assert.doesNotMatch(html, /\sstyle=|<style/, `${path}: inline style`);
+    assert.doesNotMatch(html, /\son[a-z]+=/, `${path}: inline handler`);
+  }
+});
+
+test('embed has no site header', () => {
+  assert.doesNotMatch(String(get('grid.wattsweekly.com', '/embed').body), /class="site"/);
 });
 
 test('calendar, JSON and patterns respond with the right types', () => {
   assert.equal(get('grid.wattsweekly.com', '/calendar.ics?appliance=byd').headers['content-type'], 'text/calendar; charset=utf-8');
   assert.equal(get('grid.wattsweekly.com', '/api/now.json').headers['content-type'], 'application/json; charset=utf-8');
   assert.equal(get('grid.wattsweekly.com', '/patterns').status, 200);
+});
+
+// The skip link targets #main, so the verdict heading has to be inside it; the site nav stays outside.
+const verdictInMain = (html: string) => {
+  const main = html.indexOf('<main id="main">');
+  assert.ok(main > html.indexOf('</header>'), 'site header closes before main opens');
+  assert.ok(html.indexOf('<h1', main) > main && html.indexOf('<h1', main) < html.indexOf('</main>'), 'h1 is inside main');
+  assert.equal(html.indexOf('<h1'), html.indexOf('<h1', main), 'no h1 before main');
+};
+
+test('the verdict heading is inside <main> on / and /patterns', () => {
+  verdictInMain(String(get('grid.wattsweekly.com', '/').body));
+  verdictInMain(String(get('grid.wattsweekly.com', '/patterns').body));
+});
+
+test('only / marks Grid as the current page', () => {
+  assert.match(String(get('grid.wattsweekly.com', '/').body), /<a href="\/" aria-current="page">Grid</);
+  const patterns = String(get('grid.wattsweekly.com', '/patterns').body);
+  assert.match(patterns, /<a href="\/">Grid</);
+  assert.doesNotMatch(patterns, /aria-current/);
 });
 
 test('static files and unknown paths', () => {
@@ -78,6 +128,9 @@ test('/me renders on the private host', async () => {
   assert.equal(r.status, 200);
   assert.match(String(r.body), /I charged the BYD/);
   assert.match(String(r.body), /inverter not connected/);
+  assert.match(String(r.body), /<section id="power"/);
+  assert.doesNotMatch(String(r.body), /aria-current/);
+  verdictInMain(String(r.body));
 });
 
 test('private host needs Cloudflare Access; unknown hosts get nothing', async () => {

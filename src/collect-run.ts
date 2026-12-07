@@ -1,10 +1,11 @@
 // One collector run (every 5 minutes). Each source has its own schedule and its own try/catch,
-// so one failing source never blocks the others. Open Electricity budget: 2 calls per 10 min + 1 per hour = 312/day.
+// so one failing source never blocks the others. Open Electricity budget: 2 calls per 10 min + 1 per hour + 1 per day = 313/day.
 import type { DatabaseSync } from 'node:sqlite';
-import { due, markRun, newestGridTs, upsertGrid, upsertForecast, upsertRooftop, upsertWeather, insertHome } from './store.ts';
-import { fetchGrid, fetchRooftopForecast, type GridRow } from './sources/openelectricity.ts';
+import { due, markRun, markOk, newestGridTs, upsertGrid, upsertCurtailment, insertFlows, replaceUnits, replaceFacilities, upsertForecast, upsertRooftop, upsertWeather, insertHome } from './store.ts';
+import { fetchGrid, fetchRooftopForecast, fetchFacilities, type GridRow, type Facility } from './sources/openelectricity.ts';
 import { fetchPredispatch, type ForecastRow } from './sources/aemo.ts';
-import { fetchIrradiance } from './sources/openmeteo.ts';
+import { fetchDispatch, unknownNswLinks, isKnownLink } from './sources/dispatch.ts';
+import { fetchWeather } from './sources/openmeteo.ts';
 import { fetchSolax, type HomeRow } from './sources/solax.ts';
 
 const MIN = 60_000;
@@ -13,8 +14,10 @@ export type Deps = {
   env: Record<string, string | undefined>;
   fetchGrid: (sinceMs: number, key: string, now: number) => Promise<GridRow[]>;
   fetchRooftop: (key: string, now: number) => Promise<{ slotEnd: number; mw: number }[]>;
+  fetchFacilities: (key: string) => Promise<Facility[]>;
   fetchPredispatch: () => Promise<ForecastRow[]>;
-  fetchIrradiance: () => Promise<{ ts: number; gti: number }[]>;
+  fetchDispatch: typeof fetchDispatch;
+  fetchWeather: () => Promise<{ ts: number; gti: number; tempCbr: number | null; tempSyd: number | null }[]>;
   fetchSolax: (base: string, token: string, sn: string) => Promise<HomeRow | null>;
 };
 
@@ -22,8 +25,10 @@ export const realDeps = (env: Record<string, string | undefined>): Deps => ({
   env,
   fetchGrid,
   fetchRooftop: fetchRooftopForecast,
+  fetchFacilities,
   fetchPredispatch,
-  fetchIrradiance: () => fetchIrradiance(),
+  fetchDispatch,
+  fetchWeather: () => fetchWeather(),
   fetchSolax,
 });
 
@@ -37,6 +42,7 @@ export async function runCollect(db: DatabaseSync, now: number, d: Deps): Promis
     markRun(db, name, now);
     try {
       lines.push(`${name}: ${await run()}`);
+      markOk(db, name, now);
     } catch (e) {
       lines.push(`${name}: failed (${(e as Error).message})`);
     }
@@ -53,8 +59,16 @@ export async function runCollect(db: DatabaseSync, now: number, d: Deps): Promis
     upsertRooftop(db, rows);
     return `${rows.length} slots`;
   });
+  await source('facilities', 24 * 60 * MIN, async () => {
+    const { written, skipped } = replaceFacilities(db, await d.fetchFacilities(key));
+    const n = skipped.length;
+    const bad = n ? `, skipped ${n} bad ${n === 1 ? 'row' : 'rows'} (${skipped.join(', ')})` : '';
+    // Nothing written: the stored stations are kept, but the run is a failure so the freshness dot doesn't go green.
+    if (written === 0) throw new Error(`no usable stations${bad}`);
+    return `${written} stations${bad}`;
+  });
   await source('weather', 60 * MIN, async () => {
-    const rows = await d.fetchIrradiance();
+    const rows = await d.fetchWeather();
     upsertWeather(db, rows);
     return `${rows.length} hours`;
   });
@@ -67,6 +81,15 @@ export async function runCollect(db: DatabaseSync, now: number, d: Deps): Promis
       return `${row.pvW} W`;
     });
   }
+  // Live flows, station output and switched-off solar and wind: two small zips (about 25 KB), so well before the big pre-dispatch file.
+  await source('dispatch', 5 * MIN, async () => {
+    const { flows, units, curtail } = await d.fetchDispatch();
+    insertFlows(db, flows.filter((f) => isKnownLink(f.id)), now);
+    replaceUnits(db, units);
+    if (curtail) upsertCurtailment(db, curtail);
+    const unknown = unknownNswLinks(flows);
+    return `${flows.length} flows, ${units.length} units${unknown.length ? `; unknown links: ${unknown.join(', ')}` : ''}`;
+  });
   // AEMO last: it's the memory-heavy step, so if it is ever killed, everything else has already run.
   await source('aemo', 30 * MIN, async () => {
     const rows = await d.fetchPredispatch();
