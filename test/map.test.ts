@@ -155,3 +155,35 @@ test('station names are escaped', () => {
   assert.match(svg, /aria-label="A &amp; &lt;B&gt;, gas, 50 MW now, 50% of its maximum"/);
   assert.doesNotMatch(svg, /<B>/);
 });
+
+// Every visible word stays inside the viewBox at its estimated width (14-unit text, 0.6 em a glyph), so the card's
+// edge never cuts a label off on a phone.
+test('border-arrow, rooftop and station labels stay inside the viewBox', () => {
+  const [vw, vh] = /viewBox="0 0 (\d+) (\d+)"/.exec(mapSvg(PIC, []))!.slice(1).map(Number);
+  const est = (s: string) => s.replace(/&amp;/g, '&').length * 14 * 0.6;
+  const extents = (svg: string) => [...svg.matchAll(/<text([^>]*)>([\s\S]*?)<\/text>/g)].flatMap(([, attrs, body]) => {
+    const anchor = /text-anchor="(\w+)"/.exec(attrs)?.[1] ?? 'start';
+    const runs = body.includes('<tspan')
+      ? [...body.matchAll(/<tspan x="([\d.-]+)" y="([\d.-]+)">([^<]*)<\/tspan>/g)].map((m) => [m[1], m[2], m[3]])
+      : [[/ x="([\d.-]+)"/.exec(attrs)![1], / y="([\d.-]+)"/.exec(attrs)![1], body]];
+    return runs.map(([x, y, s]) => {
+      const w = est(s), x0 = anchor === 'end' ? Number(x) - w : anchor === 'middle' ? Number(x) - w / 2 : Number(x);
+      return { s, x0, x1: x0 + w, y: Number(y) };
+    });
+  });
+  const big = (buy: boolean): Picture => ({
+    ...PIC,
+    sources: [{ key: 'coal', label: 'Coal', mw: 4281 }, { key: 'rooftop', label: 'Rooftop solar', mw: 12_345 },
+      ...(buy ? (['Queensland', 'Victoria', 'South Australia'] as const).map((n) => ({ key: 'import' as const, label: `From ${n}`, mw: 1234, neighbour: n })) : [])],
+    sinks: [{ key: 'homes', label: 'Homes and businesses', mw: 9000 },
+      ...(!buy ? (['Queensland', 'Victoria', 'South Australia'] as const).map((n) => ({ key: 'export' as const, label: `To ${n}`, mw: 1234, neighbour: n })) : [])],
+  });
+  for (const p of [PIC, big(true), big(false)]) {
+    const runs = extents(mapSvg(p, fixtureStations()));
+    assert.ok(runs.length >= 3);
+    for (const r of runs) {
+      assert.ok(r.x0 >= 0 && r.x1 <= vw, `"${r.s}" runs from ${r.x0.toFixed(0)} to ${r.x1.toFixed(0)}, outside 0–${vw}`);
+      assert.ok(r.y - 14 * 0.8 >= 0 && r.y <= vh, `"${r.s}" at y ${r.y} is outside 0–${vh}`);
+    }
+  }
+});

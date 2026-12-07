@@ -79,10 +79,13 @@ function placeLabel(s: string, x: number, y: number, r: number, taken: Box[]): s
 const text = (x: number, y: number, s: string, anchor = 'start') =>
   `<text x="${f(x)}" y="${f(y)}"${anchor === 'start' ? '' : ` text-anchor="${anchor}"`}>${esc(s)}</text>`;
 
-function placeLabelAt(s: string, x: number, y: number, anchor: 'start' | 'end', taken: Box[]): string {
-  const w = s.length * CHAR_W;
-  taken.push({ x0: anchor === 'start' ? x : x - w, y0: y - FONT * 0.8, x1: anchor === 'start' ? x + w : x, y1: y + FONT * 0.25 });
-  return text(x, y, s, anchor);
+// Lines of text with the first baseline at y, each line below the last, clamped so the widest stays inside the view.
+function placeLines(lines: string[], x: number, y: number, anchor: 'start' | 'end', taken: Box[]): string {
+  const w = Math.max(...lines.map((l) => l.length * CHAR_W));
+  const cx = anchor === 'start' ? Math.min(x, VIEW_W - 2 - w) : Math.max(x, 2 + w);
+  const step = FONT + 1;
+  taken.push({ x0: anchor === 'start' ? cx : cx - w, y0: y - FONT * 0.8, x1: anchor === 'start' ? cx + w : cx, y1: y + (lines.length - 1) * step + FONT * 0.25 });
+  return lines.map((l, i) => text(cx, y + i * step, l, anchor)).join('');
 }
 
 type Drawn = { shape: string; label: string };
@@ -105,13 +108,16 @@ function arrow(neighbour: Neighbour, mw: number, buying: boolean, taken: Box[]):
   ];
   taken.push({ x0: Math.min(from[0], to[0]) - wing, y0: Math.min(from[1], to[1]) - wing, x1: Math.max(from[0], to[0]) + wing, y1: Math.max(from[1], to[1]) + wing });
   const words = buying ? `+${mwText(mw)} from ${neighbour}` : `${mwText(mw)} to ${neighbour}`;
-  // The label sits beside the outside end of the arrow; South Australia's goes on two lines, above it.
+  // The label sits left of the outside end of the arrow, on one line when it fits there, else as figure over name
+  // (South Australia's always on two lines, above its arrow at the left edge).
   const [ox, oy] = outside;
-  const lead = words.slice(0, -neighbour.length - 1);
-  const label = neighbour === 'Queensland' ? placeLabelAt(words, ox - wing - 3, oy + FONT * 0.8, 'end', taken)
-    : neighbour === 'Victoria' ? placeLabelAt(words, ox - wing - 3, oy - 2, 'end', taken)
-    : placeLabelAt(lead, 3, by - wing - 4 - FONT, 'start', taken)
-      + placeLabelAt(neighbour, 3, by - wing - 4, 'start', taken);
+  const two = [words.slice(0, -neighbour.length - 1), neighbour];
+  const left = ox - wing - 3;
+  const lines = neighbour === 'South Australia' || left - words.length * CHAR_W < 2 ? two : [words];
+  const step = FONT + 1;
+  const label = neighbour === 'Queensland' ? placeLines(lines, left, oy + FONT * 0.8, 'end', taken)
+    : neighbour === 'Victoria' ? placeLines(lines, left, oy - 2 - (lines.length - 1) * step, 'end', taken)
+    : placeLines(lines, 3, by - wing - 4 - step, 'start', taken);
   return {
     shape: `<g class="arrow f-import" data-neighbour="${esc(neighbour)}" data-w="${f(w)}" tabindex="-1" role="img" aria-label="${esc(words)}">`
       + `<title>${esc(words)}</title><polygon points="${pts.map(([x, y]) => `${f(x)} ${f(y)}`).join(' ')}"/></g>`,
