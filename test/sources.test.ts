@@ -43,6 +43,26 @@ test('parseOeData with fueltech grouping rebuilds the same groups', () => {
   assert.ok(!('pumps' in r.mix) && !('battery_charging' in r.mix));
 });
 
+test('parseOeData: emissions count only the rows power counts as generation, in both groupings', () => {
+  const at = '2026-12-07T11:00:00+10:00';
+  const row = (metric: string, columns: Record<string, string>, v: number) => ({ metric, results: [{ columns, data: [[at, v]] }] });
+  const tech = parseOeData({ data: [
+    row('emissions', { fueltech: 'coal_black' }, 280),
+    row('emissions', { fueltech: 'battery' }, 7),
+    row('emissions', { fueltech: 'battery_charging' }, 5),
+    row('emissions', { fueltech: 'battery_discharging' }, 3),
+    row('emissions', { fueltech: 'pumps' }, 2),
+  ] }).get(Date.parse(at))!;
+  assert.equal(tech.emissionsT, 283, 'coal and discharging; not the net battery row, charging or pumps');
+  const group = parseOeData({ data: [
+    row('emissions', { fueltech_group: 'coal' }, 280),
+    row('emissions', { fueltech_group: 'battery' }, 7),
+    row('emissions', { fueltech_group: 'battery_charging' }, 5),
+    row('emissions', { fueltech_group: 'pumps' }, 2),
+  ] }).get(Date.parse(at))!;
+  assert.equal(group.emissionsT, 287, 'coal and the net battery group; not charging or pumps');
+});
+
 test('parseOeMarket reads curtailment', () => {
   const m = parseOeMarket(json('oe-market-curtail.json'));
   const r = m.get(Date.parse('2026-12-07T11:00:00+10:00'))!;

@@ -44,7 +44,11 @@ export function parseOeData(json: unknown): Map<number, OeData> {
       for (const [iso, v] of r.data) {
         if (v === null) continue;
         const row = at(Date.parse(iso));
-        if (s.metric === 'emissions') row.emissionsT = (row.emissionsT ?? 0) + v;
+        // Emissions count only the rows power counts as generation, so storage is never counted twice.
+        if (s.metric === 'emissions') {
+          const generation = tech === undefined ? !NOT_GENERATION.has(group) : tech !== 'battery_charging' && !SKIP_FUELTECH.has(tech);
+          if (generation) row.emissionsT = (row.emissionsT ?? 0) + v;
+        }
         if (s.metric !== 'power') continue;
         if (tech === undefined) {
           if (!NOT_GENERATION.has(group)) row.mix[group] = v;
