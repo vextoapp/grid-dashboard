@@ -41,7 +41,8 @@ test('one band per source and sink with labels', () => {
   assert.match(svg, /^<svg class="flow" viewBox="0 0 320 [\d.]+" role="group" aria-labelledby="power-summary">/);
   const b = bands(svg);
   assert.equal(b.size, BASE.sources.length + BASE.sinks.length);
-  assert.equal((svg.match(/tabindex="0"/g) ?? []).length, b.size);
+  assert.equal((svg.match(/tabindex="0"/g) ?? []).length, 1, 'one tab stop; grid.js roves between bands');
+  assert.equal((svg.match(/tabindex="-1"/g) ?? []).length, b.size - 1);
   assert.equal(visibleText(b.get('coal')!), 'Coal 4,281 MW');
   assert.equal(visibleText(b.get('import-south-australia')!), 'From South Australia 620 MW');
   assert.equal(visibleText(b.get('battery')!), 'Big batteries (discharging) 12 MW');
@@ -50,7 +51,7 @@ test('one band per source and sink with labels', () => {
   assert.match(b.get('coal')!, /<title>Coal, 4,281 MW<\/title>/);
   const tags = [...svg.matchAll(/<g class="band[^>]*>/g)].map((m) => m[0]);
   assert.equal(tags.length, b.size);
-  for (const t of tags) assert.match(t, /tabindex="0" role="img" aria-label="[^"]+ [\d,]+ MW"/);
+  for (const t of tags) assert.match(t, /tabindex="-?[01]" role="img" aria-label="[^"]+ [\d,]+ MW"/);
   assert.match(svg, /data-key="coal" tabindex="0" role="img" aria-label="Coal, 4,281 MW"/);
   assert.match(svg, /class="band f-coal"/);
   assert.match(svg, /class="band f-import"/);

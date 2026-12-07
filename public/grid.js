@@ -4,6 +4,17 @@
   if (!card) return;
   document.documentElement.classList.add('js');
 
+  // Roving tabindex: the group is one tab stop; arrows, Home and End move between its items.
+  const rove = (items) => items.forEach((item) => item.addEventListener('keydown', (e) => {
+    const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+    const i = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : step && items.indexOf(item) + step;
+    if (!items[i]) return;
+    e.preventDefault();
+    item.tabIndex = -1;
+    items[i].tabIndex = 0;
+    items[i].focus();
+  }));
+
   const buttons = card.querySelectorAll('.switch button');
   const show = (id) => buttons.forEach((b) => {
     const on = b.getAttribute('aria-controls') === id;
@@ -23,7 +34,7 @@
 
   // Stations become buttons that fill the panel under the map.
   const info = card.querySelector('.stn-info');
-  const stations = card.querySelectorAll('.map .stn');
+  const stations = [...card.querySelectorAll('.map .stn')];
   const pick = (stn) => {
     const label = stn.getAttribute('aria-label');
     const cut = label.indexOf(', ');
@@ -47,6 +58,8 @@
     });
     pick(best);
   });
+  rove([...card.querySelectorAll('.map [tabindex]')]); // stations, arrows and the rooftop patch
+  rove([...card.querySelectorAll('.flow .band')]);
   stations.forEach((stn) => {
     stn.setAttribute('role', 'button');
     stn.addEventListener('keydown', (e) => {

@@ -113,7 +113,7 @@ function arrow(neighbour: Neighbour, mw: number, buying: boolean, taken: Box[]):
     : placeLabelAt(lead, 3, by - wing - 4 - FONT, 'start', taken)
       + placeLabelAt(neighbour, 3, by - wing - 4, 'start', taken);
   return {
-    shape: `<g class="arrow f-import" data-neighbour="${esc(neighbour)}" data-w="${f(w)}" tabindex="0" role="img" aria-label="${esc(words)}">`
+    shape: `<g class="arrow f-import" data-neighbour="${esc(neighbour)}" data-w="${f(w)}" tabindex="-1" role="img" aria-label="${esc(words)}">`
       + `<title>${esc(words)}</title><polygon points="${pts.map(([x, y]) => `${f(x)} ${f(y)}`).join(' ')}"/></g>`,
     label,
   };
@@ -129,7 +129,7 @@ function rooftop(mw: number, taken: Box[]): Drawn {
   taken.push({ x0, y0: y - FONT, x1: x, y1: y + (lines.length - 1) * (FONT + 1) + 3 });
   const [lx, ly] = project(-34.35, 151.2); // the leader runs from the patch's southern end to the label
   return {
-    shape: `<g class="roof" tabindex="0" role="img" aria-label="${esc(words)}"><title>${esc(words)}</title>`
+    shape: `<g class="roof" tabindex="-1" role="img" aria-label="${esc(words)}"><title>${esc(words)}</title>`
       + `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="20" ry="46" transform="rotate(28 ${f(cx)} ${f(cy)})" fill="url(#map-roof)"/>`
       + `<path class="leader" d="M${f(lx)} ${f(ly)}L${f(x - 40)} ${f(y - FONT - 2)}"/></g>`,
     label: `<text text-anchor="end">${lines.map((l, i) => `<tspan x="${x}" y="${f(y + i * (FONT + 1))}">${esc(l)}</tspan>`).join('')}</text>`,
@@ -139,7 +139,8 @@ function rooftop(mw: number, taken: Box[]): Drawn {
 const running = (s: Station) => s.mw !== null && Math.round(s.mw) > 0;
 const radius = (mw: number) => Math.max(R_MIN, Math.sqrt(mw) * R_PER_ROOT_MW);
 
-function station(s: Station): string {
+// Only the first (largest) station is a tab stop; grid.js moves it with the arrow keys.
+function station(s: Station, i: number): string {
   const [x, y] = project(s.lat, s.lng);
   const on = running(s);
   const fuel = FUEL_WORDS[s.fuel] ?? s.fuel;
@@ -147,7 +148,7 @@ function station(s: Station): string {
     : `${mwText(s.mw!)} now${s.capacityMw > 0 ? `, ${Math.round((s.mw! / s.capacityMw) * 100)}% of its maximum` : ''}`;
   const name = `${s.name}, ${fuel}, ${now}`;
   const r = on ? radius(s.mw!) : R_OFF;
-  return `<g class="stn ${fuelClass(s.fuel)}" tabindex="0" role="img" aria-label="${esc(name)}"><title>${esc(name)}</title>`
+  return `<g class="stn ${fuelClass(s.fuel)}" tabindex="${i === 0 ? 0 : -1}" role="img" aria-label="${esc(name)}"><title>${esc(name)}</title>`
     + `<circle class="hit" cx="${f(x)}" cy="${f(y)}" r="${HIT_R}"/>`
     + `<circle class="dot${on ? '' : ' off'}" cx="${f(x)}" cy="${f(y)}" r="${f(r)}"/></g>`;
 }

@@ -73,7 +73,7 @@ test('one focusable station per facility with an accessible name', () => {
   assert.match(svg, /^<svg class="map" viewBox="0 0 \d+ \d+" role="group" aria-labelledby="power-summary">/);
   const tags = stationTags(svg);
   assert.equal(tags.length, st.length);
-  for (const t of tags) assert.match(t, /tabindex="0" role="img" aria-label="[^"]+"/);
+  for (const t of tags) assert.match(t, /tabindex="-?[01]" role="img" aria-label="[^"]+"/);
   const labels = tags.map(labelOf);
   assert.ok(labels.includes('Bayswater, coal, 1,820 MW now, 69% of its maximum'));
   assert.ok(labels.includes('Colongra, gas, not running now'));
@@ -83,6 +83,16 @@ test('one focusable station per facility with an accessible name', () => {
   const hits = [...svg.matchAll(/<circle class="hit"[^>]* r="([\d.]+)"/g)].map((m) => Number(m[1]));
   assert.equal(hits.length, st.length);
   for (const r of hits) assert.ok(r >= 28);
+});
+
+test('the map is one tab stop: the largest station has tabindex 0 and the rest -1', () => {
+  const svg = mapSvg(PIC, fixtureStations());
+  const tags = stationTags(svg);
+  assert.equal((svg.match(/tabindex="0"/g) ?? []).length, 1, 'arrows and the rooftop patch are not extra tab stops');
+  const zero = tags.filter((t) => t.includes('tabindex="0"'));
+  assert.equal(zero.length, 1);
+  assert.match(labelOf(zero[0]), /^Bayswater,/); // 1,820 MW is the largest in the fixture
+  assert.equal(tags.filter((t) => t.includes('tabindex="-1"')).length, tags.length - 1);
 });
 
 test('circle area is proportional to output', () => {
@@ -111,7 +121,7 @@ test('arrows only for neighbours with flows', () => {
   assert.deepEqual(arrows.map((m) => m[1]), ['Queensland', 'Victoria']);
   assert.match(svg, />\+620 MW from Queensland</);
   assert.match(svg, />180 MW to Victoria</);
-  assert.match(svg, /data-neighbour="Queensland"[^>]* tabindex="0" role="img" aria-label="\+620 MW from Queensland"/);
+  assert.match(svg, /data-neighbour="Queensland"[^>]* tabindex="-1" role="img" aria-label="\+620 MW from Queensland"/);
   const width = (n: string) => Number(new RegExp(`data-neighbour="${n}"[\\s\\S]*?data-w="([\\d.]+)"`).exec(svg)![1]);
   assert.ok(width('Queensland') > width('Victoria'));
   assert.doesNotMatch(svg, /South Australia/);

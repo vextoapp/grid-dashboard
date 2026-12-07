@@ -118,12 +118,12 @@ export function renderHome(v: HomeView): string {
   const labels = v.slots.map((s) => fmtTime(s.start));
   const typicalCount = v.slots.filter((s) => s.typical).length;
   const body = `
+<main id="main">
 <header class="top">
   <p class="where">Canberra and NSW grid, updated ${esc(fmtTime(v.generatedAt))}</p>
   <h1 class="verdict verdict-${v.verdict}">${esc(verdictLine(v))}</h1>
   ${liveLine ? `<p class="live">${esc(liveLine)}</p>` : ''}
 </header>
-<main id="main">
   <figure class="day">
     ${dayRibbon(v.slots, best, rankFor(v.plan))}
     <figcaption>Next 24 hours for your plan. Green is better, plum is worse; the yellow line is solar output.${typicalCount ? ` Faded cells use the typical pattern, not a forecast.` : ''}</figcaption>

@@ -50,6 +50,19 @@ test('calendar, JSON and patterns respond with the right types', () => {
   assert.equal(get('grid.wattsweekly.com', '/patterns').status, 200);
 });
 
+// The skip link targets #main, so the verdict heading has to be inside it; the site nav stays outside.
+const verdictInMain = (html: string) => {
+  const main = html.indexOf('<main id="main">');
+  assert.ok(main > html.indexOf('</header>'), 'site header closes before main opens');
+  assert.ok(html.indexOf('<h1', main) > main && html.indexOf('<h1', main) < html.indexOf('</main>'), 'h1 is inside main');
+  assert.equal(html.indexOf('<h1'), html.indexOf('<h1', main), 'no h1 before main');
+};
+
+test('the verdict heading is inside <main> on / and /patterns', () => {
+  verdictInMain(String(get('grid.wattsweekly.com', '/').body));
+  verdictInMain(String(get('grid.wattsweekly.com', '/patterns').body));
+});
+
 test('static files and unknown paths', () => {
   const css = get('grid.wattsweekly.com', '/public/app.css');
   assert.equal(css.status, 200);
@@ -92,6 +105,7 @@ test('/me renders on the private host', async () => {
   assert.match(String(r.body), /I charged the BYD/);
   assert.match(String(r.body), /inverter not connected/);
   assert.match(String(r.body), /<section id="power"/);
+  verdictInMain(String(r.body));
 });
 
 test('private host needs Cloudflare Access; unknown hosts get nothing', async () => {

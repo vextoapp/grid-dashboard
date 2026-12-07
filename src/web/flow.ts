@@ -73,8 +73,9 @@ function label(r: Row, x: number, dy: number): string {
   return `<text class="lbl${r.off ? ' off-lbl' : ''}">${spans}</text>`;
 }
 
-function band(r: Row, body: string): string {
-  return `<g class="band ${r.cls}" data-key="${esc(r.key)}" tabindex="0" role="img" aria-label="${esc(r.title)}"><title>${esc(r.title)}</title>${body}</g>`;
+// Only the first band is a tab stop; grid.js moves it with the arrow keys.
+function band(r: Row, body: string, first: boolean): string {
+  return `<g class="band ${r.cls}" data-key="${esc(r.key)}" tabindex="${first ? 0 : -1}" role="img" aria-label="${esc(r.title)}"><title>${esc(r.title)}</title>${body}</g>`;
 }
 
 export function flowSvg(p: Picture): string {
@@ -120,12 +121,12 @@ export function flowSvg(p: Picture): string {
     const y = leftTop + r.y, h = r.h;
     if (r.off) {
       parts.push(band(r, `<rect class="off-band" x="${NODE}" y="${f(y)}" width="${OFF_END - NODE}" height="${f(h)}"/>`
-        + `<rect class="node" x="0" y="${f(y)}" width="${NODE}" height="${f(h)}"/>${label(r, L_TEXT_X, leftTop)}`));
+        + `<rect class="node" x="0" y="${f(y)}" width="${NODE}" height="${f(h)}"/>${label(r, L_TEXT_X, leftTop)}`, parts.length === 0));
       continue;
     }
     const m = (L_CURVE + BAR_X) / 2;
     const d = `M0 ${f(y)}H${L_CURVE}C${m} ${f(y)} ${m} ${f(b)} ${BAR_X} ${f(b)}V${f(b + h)}C${m} ${f(b + h)} ${m} ${f(y + h)} ${L_CURVE} ${f(y + h)}H0Z`;
-    parts.push(band(r, `<path class="stream" d="${d}"/><rect class="node" x="0" y="${f(y)}" width="${NODE}" height="${f(h)}"/>${label(r, L_TEXT_X, leftTop)}`));
+    parts.push(band(r, `<path class="stream" d="${d}"/><rect class="node" x="0" y="${f(y)}" width="${NODE}" height="${f(h)}"/>${label(r, L_TEXT_X, leftTop)}`, parts.length === 0));
     b += h;
   }
   b = barTop + (barH - outH) / 2;
@@ -133,7 +134,7 @@ export function flowSvg(p: Picture): string {
     const y = rightTop + r.y, h = r.h;
     const m = (R_CURVE + R_STRAIGHT) / 2;
     const d = `M${R_CURVE} ${f(b)}C${m} ${f(b)} ${m} ${f(y)} ${R_STRAIGHT} ${f(y)}H${W}V${f(y + h)}H${R_STRAIGHT}C${m} ${f(y + h)} ${m} ${f(b + h)} ${R_CURVE} ${f(b + h)}Z`;
-    parts.push(band(r, `<path class="stream" d="${d}"/><rect class="node" x="${W - NODE}" y="${f(y)}" width="${NODE}" height="${f(h)}"/>${label(r, R_TEXT_X, rightTop)}`));
+    parts.push(band(r, `<path class="stream" d="${d}"/><rect class="node" x="${W - NODE}" y="${f(y)}" width="${NODE}" height="${f(h)}"/>${label(r, R_TEXT_X, rightTop)}`, false));
     b += h;
   }
 

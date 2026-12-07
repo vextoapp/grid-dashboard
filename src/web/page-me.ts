@@ -33,13 +33,13 @@ export function renderMe(v: MeView): string {
     ? `<ul class="plain">${v.battery.map((b) => `<li>${b.sizeKwh} kWh battery: about ${dollars(b.yearlySavingC)} a year</li>`).join('')}</ul><p class="note">From ${v.battery[0].daysUsed} days of your own export and evening import. Assumes 90% usable capacity and the 7c feed-in all day.</p>`
     : '<p>Needs 30 days of inverter data. Connect the SolaX inverter to start the clock.</p>';
   const body = `
+<main id="main">
 <header class="top">
   <p class="where">Your plan, updated ${esc(fmtTime(h.generatedAt))}</p>
   <h1 class="verdict verdict-${h.verdict}">${esc(verdictLine(h))}</h1>
   <p class="live">${esc(solar)}</p>
   <p class="live">${esc(today)}</p>
 </header>
-<main id="main">
   <figure class="day">${dayRibbon(h.slots, best, rankFor(h.plan))}<figcaption>Next 24 hours on your plan and your solar.</figcaption></figure>
   <form class="charge" method="post" action="/me/charge">
     <input type="hidden" name="kwh" value="${esc(v.kwhToAdd)}">

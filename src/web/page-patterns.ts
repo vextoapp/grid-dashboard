@@ -30,12 +30,12 @@ function heatmap(cells: Cell[]): string {
 export function renderPatterns(cells: Cell[], days: number): string {
   const g = greenestHour(cells), p = cheapestHour(cells);
   const body = `
+<main id="main">
 <header class="top">
   <p class="where"><a href="/">Grid right now</a></p>
   <h1 class="verdict">${g ? esc(`The greenest hour is ${DAYS[g.weekday]} at ${hourLabel(g.hour)}.`) : 'Patterns build up over time.'}</h1>
   ${g ? `<p class="live">${esc(`Averaged over the last ${days} days: ${Math.round(g.gKwh)} g CO₂ per kWh then.${p ? ` The cheapest wholesale hour is ${DAYS[p.weekday]} at ${hourLabel(p.hour)}.` : ''}`)}</p>` : ''}
 </header>
-<main id="main">
   <figure class="day">
     ${heatmap(cells)}
     <figcaption>Average emissions of NSW grid power by weekday and hour, Canberra time. Green is cleaner, plum is dirtier.</figcaption>
