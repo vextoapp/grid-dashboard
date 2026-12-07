@@ -1,6 +1,6 @@
 // Patterns over the stored history: a weekday × hour heatmap of emissions, the greenest and cheapest hours,
 // and the honest answer to "is Canberra 100% renewable?".
-import { esc, layout, ATTRIBUTION } from './html.ts';
+import { esc, layout } from './html.ts';
 import { mixRgb } from './chart.ts';
 import { cheapestHour, greenestHour, type Cell } from '../patterns.ts';
 
@@ -44,8 +44,7 @@ export function renderPatterns(cells: Cell[], days: number): string {
     <h2>Is Canberra 100% renewable?</h2>
     <p>On paper, yes. The ACT buys renewable output equal to all the electricity it uses in a year, through long-term contracts with wind and solar farms. The power in your wires, though, is the NSW grid mix shown here, which still leans on coal in the evening and overnight. So timing still matters: what you run at midday really does draw on more solar.</p>
   </section>
-</main>
-<footer><p>${esc(ATTRIBUTION)}.</p></footer>`;
+</main>`;
   return layout('Grid patterns', body, {
     description: 'When the Canberra and NSW grid is greenest and cheapest, by weekday and hour.',
     canonical: 'https://grid.wattsweekly.com/patterns',

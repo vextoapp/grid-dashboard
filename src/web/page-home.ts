@@ -1,5 +1,5 @@
 // The public dashboard: verdict, the 24-hour ribbon, a row per appliance, plan picker, detail charts, mix, heating.
-import { dollars, esc, layout, ATTRIBUTION } from './html.ts';
+import { dollars, esc, layout } from './html.ts';
 import { dayRibbon, lineChart, mixBars } from './chart.ts';
 import { PLAN_TYPES, type Custom } from './params.ts';
 import { DISTRIBUTORS, type Distributor } from '../engine/defaults.ts';
@@ -132,10 +132,7 @@ export function renderHome(v: HomeView): string {
   </section>
   ${live ? `<section><h2>Where NSW's power is coming from now</h2>${mixBars(live.mix)}</section>` : ''}
   ${heatingCard(v.plan, v.slots[0])}
-</main>
-<footer>
-  <p>${esc(ATTRIBUTION)}. Forecasts are estimates. <a href="/patterns">Patterns over the year</a></p>
-</footer>`;
+</main>`;
   return layout('Grid right now', body, {
     description: 'When to charge the car or run the dishwasher, washing machine or aircon on the Canberra and NSW grid.',
     canonical: 'https://grid.wattsweekly.com/',

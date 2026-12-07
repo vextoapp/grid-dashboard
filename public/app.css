@@ -1,53 +1,105 @@
 @font-face { font-family: 'Inter'; font-weight: 400; font-display: swap; src: url(/public/fonts/inter-latin-400-normal.woff2) format('woff2'); }
 @font-face { font-family: 'Inter'; font-weight: 600; font-display: swap; src: url(/public/fonts/inter-latin-600-normal.woff2) format('woff2'); }
 @font-face { font-family: 'Playfair Display'; font-weight: 600; font-display: swap; src: url(/public/fonts/playfair-display-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Playfair Display'; font-style: italic; font-weight: 600; font-display: swap; src: url(/public/fonts/playfair-display-latin-600-italic.woff2) format('woff2'); }
 
+/* Tokens follow the WattsWeekly blog: navy, amber, warm paper; Playfair Display over Inter. */
 :root {
-  --paper: #f6f8f7;
-  --ink: #1c2b33;
-  --muted: #5d6c74;
-  --line: #d9e0dd;
-  --good: #2f8f6b;
-  --solar: #e0a82e;
-  --poor: #6e5c76;
+  --navy: #09162a;
+  --amber: #f5a623;
+  --paper: #ffffff;
+  --card: #ffffff;
+  --ink: #1a1a2e;
+  --muted: #4a5260;
+  --line: #e0ded8;
   --field: #ffffff;
+  --good: #1f7a56;
+  --poor: #6e5c76;
+  --solar: #b45309;
+  --amber-ink: #9a5a00;
+  --on-navy: #f3f2ee;
+  --on-navy-muted: #aab3c2;
+  /* Fuel colours (3:1 or better on the card), used by the "where your power comes from" card */
+  --f-coal: #57534e;
+  --f-gas: #c2410c;
+  --f-hydro: #1d6fb8;
+  --f-wind: #0e7c86;
+  --f-solar: #c2680a;
+  --f-rooftop: #9c8200;
+  --f-battery: #6d4fc2;
+  --f-import: #b83280;
+  --f-other: #6b7686;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #18242b;
-    --ink: #e7eeeb;
-    --muted: #9fb0b7;
-    --line: #2f3f47;
+    --paper: #080d16;
+    --card: #121824;
+    --ink: #f3f2ee;
+    --muted: #9ea5b2;
+    --line: #282e38;
+    --field: #121824;
     --good: #57b48f;
-    --solar: #ecbd55;
-    --poor: #a48fad;
-    --field: #1f2e36;
+    --poor: #b4a0bd;
+    --solar: #f5a623;
+    --amber-ink: #f5a623;
+    --f-coal: #a8a29e;
+    --f-gas: #fb923c;
+    --f-hydro: #5aa9f0;
+    --f-wind: #3cc4cf;
+    --f-solar: #f5a623;
+    --f-rooftop: #f7dc8a;
+    --f-battery: #a58bf0;
+    --f-import: #f08fc0;
+    --f-other: #94a3b8;
   }
 }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0 auto;
-  max-width: 60rem;
-  padding: 2rem 1rem 3rem;
+  margin: 0;
   background: var(--paper);
   color: var(--ink);
   font: 400 1rem/1.55 Inter, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
+.page { max-width: 60rem; margin: 0 auto; padding: 2rem 1rem 3rem; }
 h1, h2, h3 { margin: 0; text-wrap: balance; }
-h2 { font-size: 1.15rem; font-weight: 600; margin: 2.5rem 0 0.75rem; }
+h2 { font: 600 1.4rem/1.25 'Playfair Display', Georgia, serif; margin: 2.5rem 0 0.75rem; }
 h3 { font-size: 1rem; font-weight: 600; }
 p { margin: 0.25rem 0; }
 a { color: var(--good); text-underline-offset: 0.15em; }
 a:hover { text-decoration-thickness: 2px; }
 a, button, select, input { touch-action: manipulation; }
-.skip { position: absolute; left: 1rem; top: -3rem; padding: 0.5rem 0.75rem; background: var(--ink); color: var(--paper); border-radius: 4px; }
+.skip { position: absolute; left: 1rem; top: -3rem; z-index: 10; padding: 0.5rem 0.75rem; background: var(--ink); color: var(--paper); border-radius: 4px; }
 .skip:focus { top: 0.5rem; }
-:focus-visible { outline: 3px solid var(--solar); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 
-.where, .live, .note, figcaption, .detail, footer { color: var(--muted); }
+/* Site header and footer, matching wattsweekly.com */
+.bar { max-width: 60rem; margin: 0 auto; padding: 0 1rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+header.site { border-bottom: 1px solid var(--line); background: var(--paper); }
+header.site .bar { padding-block: 0.9rem; }
+.wordmark { font: 600 1.5rem/1 'Playfair Display', Georgia, serif; letter-spacing: -0.01em; color: var(--ink); text-decoration: none; display: inline-flex; align-items: baseline; gap: 0.45rem; white-space: nowrap; }
+.wordmark svg { width: 0.7rem; height: 1.1rem; fill: var(--amber); align-self: flex-start; margin: -0.1rem 0 0 -0.35rem; transform: rotate(-6deg); }
+.wordmark em { font-style: italic; color: var(--amber-ink); }
+header.site nav { display: flex; align-items: center; gap: 1.4rem; }
+header.site nav a { font-size: 0.9rem; font-weight: 600; color: var(--muted); text-decoration: none; }
+header.site nav a:hover { color: var(--ink); }
+header.site nav a[aria-current] { color: var(--ink); text-decoration: underline 2px var(--amber); text-underline-offset: 0.4em; }
+header.site nav a.subscribe { color: var(--paper); background: var(--ink); padding: 0.5rem 1rem; border-radius: 999px; }
+header.site nav a.subscribe:hover { color: var(--paper); filter: brightness(1.2); }
+@media (max-width: 40rem) {
+  header.site nav { gap: 1rem; }
+  header.site nav .opt { display: none; }
+  .wordmark { font-size: 1.3rem; }
+}
+footer.site-foot { background: var(--navy); color: var(--on-navy-muted); border-top: 1px solid var(--line); font-size: 0.85rem; }
+footer.site-foot .bar { display: grid; justify-content: stretch; gap: 0.4rem; padding-block: 2rem; }
+footer.site-foot .credit { color: var(--on-navy); }
+footer.site-foot a { color: var(--amber); }
+footer.site-foot p + p a + a { margin-left: 1.25rem; }
+
+.where, .live, .note, figcaption, .detail { color: var(--muted); }
 .where { font-size: 0.9rem; }
 .verdict {
   font-family: 'Playfair Display', Georgia, serif;
@@ -101,7 +153,7 @@ figcaption { font-size: 0.85rem; margin-top: 0.5rem; max-width: 70ch; }
 }
 .picker button {
   align-self: end; font: 600 1rem Inter, system-ui, sans-serif; min-height: 2.5rem;
-  color: #fff; background: var(--good); border: 0; border-radius: 4px; padding: 0.5rem 1rem; cursor: pointer;
+  color: var(--paper); background: var(--good); border: 0; border-radius: 4px; padding: 0.5rem 1rem; cursor: pointer;
 }
 .picker button:hover { filter: brightness(0.9); }
 .picker .note { grid-column: 1 / -1; font-size: 0.85rem; }
@@ -125,8 +177,6 @@ figcaption { font-size: 0.85rem; margin-top: 0.5rem; max-width: 70ch; }
 .heating dt { color: var(--muted); font-size: 0.9rem; }
 .heating dd { margin: 0; font-size: 1.6rem; font-weight: 600; }
 
-footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: 0.85rem; }
-
 @media (max-width: 34rem) {
   .ribbon .tick, .ribbon .bracket-label { font-size: 30px; }
   .row { grid-template-columns: 1fr; }
@@ -137,7 +187,7 @@ footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line);
 .heatmap { width: 100%; height: auto; display: block; }
 
 /* Embed card (iframe on WattsWeekly) */
-body.embed { padding: 0.75rem 1rem; max-width: none; }
+body.embed { padding: 0.75rem 1rem; }
 .embed .verdict { font-size: 1.5rem; margin: 0.2rem 0; max-width: none; }
 .embed .when { font-weight: 600; font-size: 0.95rem; }
 .embed .foot { font-size: 0.75rem; color: var(--muted); margin-top: 0.4rem; display: flex; gap: 0.75rem; flex-wrap: wrap; }
@@ -146,6 +196,6 @@ body.embed { padding: 0.75rem 1rem; max-width: none; }
 .charge { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: 1.5rem; }
 .charge button {
   font: 600 1rem Inter, system-ui, sans-serif; min-height: 2.75rem; padding: 0.5rem 1.1rem;
-  color: #fff; background: var(--good); border: 0; border-radius: 4px; cursor: pointer;
+  color: var(--paper); background: var(--good); border: 0; border-radius: 4px; cursor: pointer;
 }
 .charge button:hover { filter: brightness(0.9); }

@@ -14,5 +14,5 @@ export function renderEmbed(v: HomeView): string {
   ${ev ? `<p class="when">${esc(ev.appliance.label)}: ${esc(adviceText(ev))}</p>` : ''}
   <p class="foot"><a href="${esc(href)}" target="_top">Full forecast</a> <span>${esc(ATTRIBUTION)}</span></p>
 </div>`;
-  return layout('Grid right now', body, { bodyClass: 'embed', noindex: true });
+  return layout('Grid right now', body, { bodyClass: 'embed', noindex: true, chrome: false });
 }

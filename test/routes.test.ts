@@ -31,6 +31,10 @@ test('embed may be framed by WattsWeekly only', () => {
   assert.equal(r.headers['content-security-policy'], 'frame-ancestors https://wattsweekly.com https://www.wattsweekly.com');
 });
 
+test('embed has no site header', () => {
+  assert.doesNotMatch(String(get('grid.wattsweekly.com', '/embed').body), /class="site"/);
+});
+
 test('calendar, JSON and patterns respond with the right types', () => {
   assert.equal(get('grid.wattsweekly.com', '/calendar.ics?appliance=byd').headers['content-type'], 'text/calendar; charset=utf-8');
   assert.equal(get('grid.wattsweekly.com', '/api/now.json').headers['content-type'], 'application/json; charset=utf-8');

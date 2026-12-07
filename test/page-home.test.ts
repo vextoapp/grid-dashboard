@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { renderHome, type HomeView } from '../src/web/page-home.ts';
+import { ATTRIBUTION, REPO_URL } from '../src/web/html.ts';
 import { lineChart } from '../src/web/chart.ts';
 import { readerPlan } from '../src/engine/defaults.ts';
 import type { Slot } from '../src/engine/types.ts';
@@ -65,4 +66,18 @@ test('rate and feed-in fields stay empty unless the reader set them, so a new ne
   assert.match(html, /name="rate"[^>]*value=""[^>]*placeholder="33"|name="rate"[^>]*placeholder="33"[^>]*value=""/);
   const custom = renderHome(view({ custom: { rate: 28, fit: null } }));
   assert.match(custom, /name="rate"[^>]*value="28"/);
+});
+
+test('renders the WattsWeekly header with Grid as the current page', () => {
+  const html = renderHome(view());
+  assert.match(html, /<header class="site">/);
+  assert.match(html, /href="https:\/\/wattsweekly\.com\/blog"/);
+  assert.match(html, /aria-current="page"[^>]*>Grid</);
+});
+
+test('renders the footer with attribution, open source note and repo link', () => {
+  const html = renderHome(view());
+  assert.ok(html.includes(ATTRIBUTION));
+  assert.match(html, /open source \(MIT\)/i);
+  assert.ok(html.includes(REPO_URL));
 });
