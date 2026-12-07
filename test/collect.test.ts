@@ -14,6 +14,14 @@ function deps(over: Partial<Deps> = {}): Deps & { calls: string[] } {
     fetchGrid: async () => { calls.push('grid'); return [{ ts: NOW, price: 50, demand: 9000, mix: { coal: 5000 }, emissionsT: 400, rooftopMw: null, curtailSolarMw: null, curtailWindMw: null }]; },
     fetchRooftop: async () => { calls.push('rooftop'); return [{ slotEnd: NOW + 1_800_000, mw: 3000 }]; },
     fetchPredispatch: async () => { calls.push('aemo'); return [{ slotEnd: NOW + 1_800_000, price: 40, demand: 9000, solarMw: 2000, windMw: 500 }]; },
+    fetchDispatch: async () => {
+      calls.push('dispatch');
+      return {
+        flows: [{ ts: NOW, id: 'NSW1-QLD1', mw: -700 }, { ts: NOW - 3 * 86_400_000, id: 'NSW1-QLD1', mw: 1 }, { ts: NOW, id: 'NSW1-WA1', mw: 9 }],
+        units: [{ ts: NOW, duid: 'BW02', mw: 600 }],
+        curtail: { ts: NOW - 300_000, solarMw: 1100, windMw: 0 },
+      };
+    },
     fetchIrradiance: async () => { calls.push('weather'); return [{ ts: NOW, gti: 800 }]; },
     fetchSolax: async () => { calls.push('solax'); return null; },
     ...over,
@@ -32,13 +40,13 @@ test('sources run on their own schedules; SolaX only with a token', async () => 
   const db = openDb(':memory:');
   const d = deps();
   await runCollect(db, NOW, d);
-  assert.deepEqual(d.calls.sort(), ['aemo', 'grid', 'rooftop', 'weather']);
+  assert.deepEqual(d.calls.sort(), ['aemo', 'dispatch', 'grid', 'rooftop', 'weather']);
   d.calls.length = 0;
-  await runCollect(db, NOW + 300_000, d); // 5 min later: nothing due
-  assert.deepEqual(d.calls, []);
+  await runCollect(db, NOW + 300_000, d); // 5 min later: only dispatch is due
+  assert.deepEqual(d.calls, ['dispatch']);
   d.calls.length = 0;
   await runCollect(db, NOW + 600_000, d); // 10 min later: grid again
-  assert.deepEqual(d.calls, ['grid']);
+  assert.deepEqual(d.calls.sort(), ['dispatch', 'grid']);
   const withSolax = deps({ env: { OE_KEY: 'k', SOLAX_TOKEN: 't', SOLAX_SN: 's' } });
   await runCollect(openDb(':memory:'), NOW, withSolax);
   assert.ok(withSolax.calls.includes('solax'));
@@ -48,7 +56,7 @@ test('collected rows land in their tables', async () => {
   const db = openDb(':memory:');
   await runCollect(db, NOW, deps());
   const count = (t: string) => (db.prepare(`SELECT count(*) AS n FROM ${t}`).get() as { n: number }).n;
-  assert.equal(count('grid_5m'), 1);
+  assert.equal(count('grid_5m'), 2); // the Open Electricity row, and the switched-off row 5 minutes before it
   assert.equal(count('forecast_30m'), 1);
   assert.equal(count('rooftop_30m'), 1);
   assert.equal(count('weather_1h'), 1);
@@ -71,4 +79,32 @@ test('AEMO runs last and is marked before it starts, so a crash there cannot sta
   await runCollect(db, NOW, d);
   assert.equal(order.at(-1), 'aemo');
   assert.ok(markedBefore);
+});
+
+test('collector stores dispatch, prunes flows older than 2 days, and fills switched-off solar and wind', async () => {
+  const db = openDb(':memory:');
+  const lines = await runCollect(db, NOW, deps());
+  assert.ok(lines.some((l) => l.startsWith('dispatch: 3 flows, 1 units; unknown links: NSW1-WA1')));
+  assert.deepEqual(db.prepare('SELECT ts, id, mw FROM flows_5m').all().map((r) => ({ ...r })), [{ ts: NOW, id: 'NSW1-QLD1', mw: -700 }]);
+  assert.deepEqual(db.prepare('SELECT duid, mw FROM unit_now').all().map((r) => ({ ...r })), [{ duid: 'BW02', mw: 600 }]);
+  const row = db.prepare('SELECT mix, curtail_solar, curtail_wind FROM grid_5m WHERE ts = ?').get(NOW - 300_000) as Record<string, unknown>;
+  assert.deepEqual({ ...row }, { mix: null, curtail_solar: 1100, curtail_wind: 0 });
+});
+
+test('switched-off figures land on the Open Electricity row without erasing its data, and vice versa', async () => {
+  const db = openDb(':memory:');
+  const d = deps({ fetchDispatch: async () => ({ flows: [], units: [], curtail: { ts: NOW, solarMw: 50, windMw: 5 } }) });
+  await runCollect(db, NOW, d); // grid row at NOW first, then switched-off on top
+  const row = db.prepare('SELECT mix, curtail_solar FROM grid_5m WHERE ts = ?').get(NOW) as { mix: string; curtail_solar: number };
+  assert.equal(row.curtail_solar, 50);
+  assert.ok(row.mix.includes('coal'));
+  await runCollect(db, NOW + 600_000, d); // OE re-sends the row with null curtail: must not erase it
+  assert.equal((db.prepare('SELECT curtail_solar AS c FROM grid_5m WHERE ts = ?').get(NOW) as { c: number }).c, 50);
+});
+
+test('an empty dispatch report keeps the previous unit readings', async () => {
+  const db = openDb(':memory:');
+  await runCollect(db, NOW, deps());
+  await runCollect(db, NOW + 300_000, deps({ fetchDispatch: async () => ({ flows: [], units: [] }) }));
+  assert.equal((db.prepare('SELECT count(*) AS n FROM unit_now').get() as { n: number }).n, 1);
 });

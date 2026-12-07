@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { getMeta, setMeta } from './db.ts';
 import type { GridRow } from './sources/openelectricity.ts';
 import type { ForecastRow } from './sources/aemo.ts';
+import type { Flow, UnitOutput } from './sources/dispatch.ts';
 import type { HomeRow } from './sources/solax.ts';
 
 // The timer fires every 5 minutes, a few seconds late at times; the slack keeps a 10-minute source on its slot.
@@ -40,6 +41,32 @@ export function upsertGrid(db: DatabaseSync, rows: GridRow[]): void {
       curtail_solar = COALESCE(excluded.curtail_solar, grid_5m.curtail_solar),
       curtail_wind = COALESCE(excluded.curtail_wind, grid_5m.curtail_wind)`);
   inTransaction(db, () => rows.forEach((r) => st.run(r.ts, r.price, r.demand, JSON.stringify(r.mix), r.emissionsT, r.rooftopMw, r.curtailSolarMw, r.curtailWindMw)));
+}
+
+// Only the switched-off columns: the row may not have its Open Electricity mix yet (its mix stays null until it arrives).
+export function upsertCurtailment(db: DatabaseSync, c: { ts: number; solarMw: number; windMw: number }): void {
+  db.prepare(`INSERT INTO grid_5m (ts, curtail_solar, curtail_wind) VALUES (?, ?, ?)
+    ON CONFLICT(ts) DO UPDATE SET curtail_solar = excluded.curtail_solar, curtail_wind = excluded.curtail_wind`).run(c.ts, c.solarMw, c.windMw);
+}
+
+const FLOW_KEEP_MS = 2 * 24 * 60 * 60_000;
+
+export function insertFlows(db: DatabaseSync, rows: Flow[], now: number): void {
+  const st = db.prepare('INSERT INTO flows_5m (ts, id, mw) VALUES (?, ?, ?) ON CONFLICT(ts, id) DO UPDATE SET mw = excluded.mw');
+  inTransaction(db, () => {
+    rows.forEach((r) => st.run(r.ts, r.id, r.mw));
+    db.prepare('DELETE FROM flows_5m WHERE ts < ?').run(now - FLOW_KEEP_MS);
+  });
+}
+
+// An empty report leaves the previous reading in place rather than blanking the map.
+export function replaceUnits(db: DatabaseSync, rows: UnitOutput[]): void {
+  if (!rows.length) return;
+  const st = db.prepare('INSERT INTO unit_now (duid, ts, mw) VALUES (?, ?, ?)');
+  inTransaction(db, () => {
+    db.exec('DELETE FROM unit_now');
+    rows.forEach((r) => st.run(r.duid, r.ts, r.mw));
+  });
 }
 
 export function upsertForecast(db: DatabaseSync, rows: ForecastRow[], run: number): void {

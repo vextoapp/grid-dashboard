@@ -54,6 +54,21 @@ export function openDb(path = process.env.GRID_DB ?? 'data/grid.db'): DatabaseSy
       consume_total REAL
     ) STRICT;
 
+    -- AEMO metered flow on each interconnector, per 5 minutes (ts = interval end). Positive runs from the first region in the id to the second.
+    CREATE TABLE IF NOT EXISTS flows_5m (
+      ts INTEGER NOT NULL,
+      id TEXT NOT NULL,
+      mw REAL NOT NULL,
+      PRIMARY KEY (ts, id)
+    ) STRICT;
+
+    -- Latest output of every power station unit (DUID), replaced on each run. ts = interval end.
+    CREATE TABLE IF NOT EXISTS unit_now (
+      duid TEXT PRIMARY KEY,
+      ts   INTEGER NOT NULL,
+      mw   REAL NOT NULL
+    ) STRICT;
+
     CREATE TABLE IF NOT EXISTS recommendations (
       day       TEXT NOT NULL,
       appliance TEXT NOT NULL,

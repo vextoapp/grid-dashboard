@@ -1,9 +1,10 @@
 // One collector run (every 5 minutes). Each source has its own schedule and its own try/catch,
 // so one failing source never blocks the others. Open Electricity budget: 2 calls per 10 min + 1 per hour = 312/day.
 import type { DatabaseSync } from 'node:sqlite';
-import { due, markRun, newestGridTs, upsertGrid, upsertForecast, upsertRooftop, upsertWeather, insertHome } from './store.ts';
+import { due, markRun, newestGridTs, upsertGrid, upsertCurtailment, insertFlows, replaceUnits, upsertForecast, upsertRooftop, upsertWeather, insertHome } from './store.ts';
 import { fetchGrid, fetchRooftopForecast, type GridRow } from './sources/openelectricity.ts';
 import { fetchPredispatch, type ForecastRow } from './sources/aemo.ts';
+import { fetchDispatch, unknownNswLinks, INTERCONNECTORS } from './sources/dispatch.ts';
 import { fetchIrradiance } from './sources/openmeteo.ts';
 import { fetchSolax, type HomeRow } from './sources/solax.ts';
 
@@ -14,6 +15,7 @@ export type Deps = {
   fetchGrid: (sinceMs: number, key: string, now: number) => Promise<GridRow[]>;
   fetchRooftop: (key: string, now: number) => Promise<{ slotEnd: number; mw: number }[]>;
   fetchPredispatch: () => Promise<ForecastRow[]>;
+  fetchDispatch: typeof fetchDispatch;
   fetchIrradiance: () => Promise<{ ts: number; gti: number }[]>;
   fetchSolax: (base: string, token: string, sn: string) => Promise<HomeRow | null>;
 };
@@ -23,6 +25,7 @@ export const realDeps = (env: Record<string, string | undefined>): Deps => ({
   fetchGrid,
   fetchRooftop: fetchRooftopForecast,
   fetchPredispatch,
+  fetchDispatch,
   fetchIrradiance: () => fetchIrradiance(),
   fetchSolax,
 });
@@ -67,6 +70,15 @@ export async function runCollect(db: DatabaseSync, now: number, d: Deps): Promis
       return `${row.pvW} W`;
     });
   }
+  // Live flows, station output and switched-off solar and wind: two small zips (about 25 KB), so well before the big pre-dispatch file.
+  await source('dispatch', 5 * MIN, async () => {
+    const { flows, units, curtail } = await d.fetchDispatch();
+    insertFlows(db, flows.filter((f) => f.id in INTERCONNECTORS), now);
+    replaceUnits(db, units);
+    if (curtail) upsertCurtailment(db, curtail);
+    const unknown = unknownNswLinks(flows);
+    return `${flows.length} flows, ${units.length} units${unknown.length ? `; unknown links: ${unknown.join(', ')}` : ''}`;
+  });
   // AEMO last: it's the memory-heavy step, so if it is ever killed, everything else has already run.
   await source('aemo', 30 * MIN, async () => {
     const rows = await d.fetchPredispatch();

@@ -3,8 +3,8 @@
 // becomes one big string.
 import { unzipStream } from './zip.ts';
 
-type Filter = (row: Record<string, string>) => boolean;
-type Tables = Record<string, Record<string, string>[]>;
+export type Filter = (row: Record<string, string>) => boolean;
+export type Tables = Record<string, Record<string, string>[]>;
 
 function scanner(want: Record<string, Filter>): { line: (csv: Buffer, pos: number, end: number) => void; out: Tables } {
   const out: Tables = {};
