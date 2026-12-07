@@ -92,7 +92,7 @@ export function upsertRooftop(db: DatabaseSync, rows: { slotEnd: number; mw: num
 
 export function upsertWeather(db: DatabaseSync, rows: { ts: number; gti: number; tempCbr: number | null; tempSyd: number | null }[]): void {
   const st = db.prepare(`INSERT INTO weather_1h (ts, gti, temp_cbr, temp_syd) VALUES (?, ?, ?, ?)
-    ON CONFLICT(ts) DO UPDATE SET gti = excluded.gti, temp_cbr = excluded.temp_cbr, temp_syd = excluded.temp_syd`);
+    ON CONFLICT(ts) DO UPDATE SET gti = excluded.gti, temp_cbr = COALESCE(excluded.temp_cbr, weather_1h.temp_cbr), temp_syd = COALESCE(excluded.temp_syd, weather_1h.temp_syd)`);
   inTransaction(db, () => rows.forEach((r) => st.run(r.ts, r.gti, r.tempCbr, r.tempSyd)));
 }
 

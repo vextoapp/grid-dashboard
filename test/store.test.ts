@@ -47,3 +47,10 @@ test('upsertWeather stores temperatures', () => {
   upsertWeather(db, [{ ts: 1000, gti: 6, tempCbr: 19, tempSyd: 24 }]);
   assert.deepEqual({ ...(db.prepare('SELECT * FROM weather_1h').get() as object) }, { ts: 1000, gti: 6, temp_cbr: 19, temp_syd: 24 });
 });
+
+test('upsertWeather keeps stored temperatures when a later fetch has nulls', () => {
+  const db = openDb(':memory:');
+  upsertWeather(db, [{ ts: 1000, gti: 5, tempCbr: 18.5, tempSyd: 24 }]);
+  upsertWeather(db, [{ ts: 1000, gti: 6, tempCbr: null, tempSyd: null }]);
+  assert.deepEqual({ ...(db.prepare('SELECT * FROM weather_1h').get() as object) }, { ts: 1000, gti: 6, temp_cbr: 18.5, temp_syd: 24 });
+});
