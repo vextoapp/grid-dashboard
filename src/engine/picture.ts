@@ -44,7 +44,7 @@ export function buildPicture(db: DatabaseSync, now: number): Picture | null {
   if (!a) return null;
   const mix = JSON.parse(row.mix) as Record<string, number>;
 
-  // Generation by fuel. Solar in the mix includes rooftops; split them out when a rooftop figure can be found.
+  // Generation by fuel, with rooftops as their own source when a rooftop figure can be found.
   const gen = new Map<Source['key'], number>();
   const add = (k: Source['key'], mw: number) => gen.set(k, (gen.get(k) ?? 0) + mw);
   for (const [k, v] of Object.entries(mix)) {
@@ -53,7 +53,11 @@ export function buildPicture(db: DatabaseSync, now: number): Picture | null {
   }
   const rooftop = rooftopMw(db, row);
   const solarAll = gen.get('solar') ?? 0;
-  if (rooftop !== null && solarAll > 0) {
+  if (rooftop !== null && row.rooftop_mw === null && isLive(db, row.ts)) {
+    // A live row only counts rooftops in solar when its own rooftop figure came with it: add the borrowed one on top.
+    if (rooftop > 0) gen.set('rooftop', rooftop);
+  } else if (rooftop !== null && solarAll > 0) {
+    // Solar already includes rooftops (this row's own figure, or a 30-minute history row): carve them out.
     const roof = Math.min(rooftop, solarAll);
     gen.set('solar', solarAll - roof);
     gen.set('rooftop', roof);
@@ -102,11 +106,20 @@ function rooftopMw(db: DatabaseSync, row: Row): number | null {
   return forecast?.mw ?? null;
 }
 
-// Newest flows, if they are no more than 15 minutes behind the grid row. Positive = into NSW.
+// Live rows come from the 5-minute `fueltech` call, history rows from the 30-minute backfill, which sits on the
+// half-hour only and always below the oldest live row. Any off-half-hour row in the hour up to this one means live.
+function isLive(db: DatabaseSync, ts: number): boolean {
+  return db.prepare('SELECT 1 FROM grid_5m WHERE mix IS NOT NULL AND ts > ? AND ts <= ? AND ts % ? != 0 LIMIT 1').get(ts - 60 * MIN, ts, HALF) !== undefined;
+}
+
+// Flows for the grid row's own interval, or the nearest within 15 minutes of it. flows_5m ts is the interval END
+// and grid rows are labelled at the START, so the matching flow sits 5 minutes after the row. Positive = into NSW.
 function neighbourFlows(db: DatabaseSync, rowTs: number): { neighbour: Neighbour; mw: number }[] {
-  const newest = db.prepare('SELECT MAX(ts) AS ts FROM flows_5m').get() as { ts: number | null };
-  if (newest.ts === null || newest.ts < rowTs - 15 * MIN) return [];
-  return intoNsw(db.prepare('SELECT ts, id, mw FROM flows_5m WHERE ts = ?').all(newest.ts) as Flow[]);
+  const end = rowTs + 5 * MIN;
+  const near = db.prepare('SELECT ts FROM flows_5m WHERE ts BETWEEN ? AND ? ORDER BY ABS(ts - ?), ts DESC LIMIT 1')
+    .get(end - 15 * MIN, end + 15 * MIN, end) as { ts: number } | undefined;
+  if (!near) return [];
+  return intoNsw(db.prepare('SELECT ts, id, mw FROM flows_5m WHERE ts = ?').all(near.ts) as Flow[]);
 }
 
 // Switched-off figures come from a different file and can sit on a neighbouring row.

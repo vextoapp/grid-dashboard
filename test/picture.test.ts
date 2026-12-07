@@ -93,6 +93,21 @@ test('flows more than 15 minutes older than the grid row are left out', () => {
   assert.equal(buildPicture(db, NOW)!.sources.some((s) => s.key === 'import'), false);
 });
 
+test('flows more than 15 minutes newer than the grid row are left out (a stale picture keeps its own time)', () => {
+  const db = openDb(':memory:');
+  grid(db, NIGHT, { rooftop: 0 });
+  flows(db, [{ id: 'NSW1-QLD1', mw: -900 }], ROW + 3 * 60 * MIN);
+  assert.equal(buildPicture(db, NOW + 3 * 60 * MIN)!.sources.some((s) => s.key === 'import'), false);
+});
+
+test('flows: the interval matching the grid row wins over newer ones', () => {
+  const db = openDb(':memory:');
+  grid(db, NIGHT, { rooftop: 0 });
+  flows(db, [{ id: 'NSW1-QLD1', mw: -600 }]); // ends 5 minutes after the row starts: the same interval
+  flows(db, [{ id: 'NSW1-QLD1', mw: -900 }], ROW + 15 * MIN);
+  assert.equal(buildPicture(db, NOW)!.sources.find((s) => s.key === 'import')?.mw, 600);
+});
+
 test(`switched-off solar over 50 MW adds the clause "switched off because there's more than the grid needs"`, () => {
   const db = openDb(':memory:');
   grid(db, MIDDAY, { rooftop: 3000 });
@@ -136,17 +151,28 @@ test('sources under 1% of the total merge into other', () => {
   assert.equal(p.sources.find((s) => s.key === 'other')?.mw, 45);
 });
 
-test('rooftop: falls back to a recent row, then the rooftop forecast, then one combined solar source', () => {
+// Live 5-minute rows (fueltech grouping) only count rooftops in solar when a rooftop figure came with that row.
+const LIVE_NO_ROOF = { coal: 4000, solar: 2200, wind: 500, hydro: 300 }; // big solar farms only
+
+test('rooftop: a live row without its own figure falls back to a recent row, then the forecast, added on top of big solar', () => {
   const recent = openDb(':memory:');
   grid(recent, MIDDAY, { rooftop: 2900, ts: ROW - 40 * MIN });
-  grid(recent, MIDDAY);
-  assert.equal(buildPicture(recent, NOW)!.sources.find((s) => s.key === 'rooftop')?.mw, 2900);
+  grid(recent, LIVE_NO_ROOF, { ts: ROW - 5 * MIN });
+  grid(recent, LIVE_NO_ROOF);
+  const r = buildPicture(recent, NOW)!;
+  assert.equal(r.sources.find((s) => s.key === 'rooftop')?.mw, 2900);
+  assert.equal(r.sources.find((s) => s.key === 'solar')?.mw, 2200, 'big solar is not carved up by a borrowed rooftop figure');
+  assert.equal(r.sources.find((s) => s.key === 'solar')?.label, 'Big solar farms');
+  assert.equal(r.sinks.find((s) => s.key === 'homes')?.mw, 7000 + 2900);
 
   const forecast = openDb(':memory:');
   grid(forecast, MIDDAY, { rooftop: 2900, ts: ROW - 70 * MIN }); // too old
-  grid(forecast, MIDDAY);
+  grid(forecast, LIVE_NO_ROOF, { ts: ROW - 5 * MIN });
+  grid(forecast, LIVE_NO_ROOF);
   upsertRooftop(forecast, [{ slotEnd: Date.UTC(2026, 11, 7, 2, 30), mw: 3100 }]); // the half-hour holding 1:00 pm
-  assert.equal(buildPicture(forecast, NOW)!.sources.find((s) => s.key === 'rooftop')?.mw, 3100);
+  const f = buildPicture(forecast, NOW)!;
+  assert.equal(f.sources.find((s) => s.key === 'rooftop')?.mw, 3100);
+  assert.equal(f.sources.find((s) => s.key === 'solar')?.mw, 2200);
 
   const none = openDb(':memory:');
   grid(none, MIDDAY);
@@ -155,6 +181,17 @@ test('rooftop: falls back to a recent row, then the rooftop forecast, then one c
   assert.equal(p.sources.find((s) => s.key === 'solar')?.mw, 5200);
   assert.equal(p.sources.find((s) => s.key === 'solar')?.label, 'Solar (farms and rooftops)');
   assert.ok(summarySentence(p).startsWith("Right now solar (farms and rooftops together) makes 52%"));
+});
+
+test('rooftop: a 30-minute history row already counts rooftops in solar, so a forecast is carved out, not added', () => {
+  const db = openDb(':memory:');
+  grid(db, MIDDAY, { ts: ROW - 30 * MIN }); // backfill rows sit on the half-hour only
+  grid(db, MIDDAY);
+  upsertRooftop(db, [{ slotEnd: Date.UTC(2026, 11, 7, 2, 30), mw: 3100 }]);
+  const p = buildPicture(db, NOW)!;
+  assert.equal(p.sources.find((s) => s.key === 'rooftop')?.mw, 3100);
+  assert.equal(p.sources.find((s) => s.key === 'solar')?.mw, 2100);
+  assert.equal(p.sinks.find((s) => s.key === 'homes')?.mw, 10000);
 });
 
 test('temperatures from the nearest hour within 2 hours; demand note against the 28-day mean', () => {
