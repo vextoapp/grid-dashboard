@@ -249,7 +249,7 @@ figcaption { font-size: 0.85rem; margin-top: 0.5rem; max-width: 70ch; }
 .record .big { margin: 0.35rem 0 0.15rem; font-family: 'Playfair Display', Georgia, serif; font-size: 1.8rem; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
 .record .line { margin: 0; font-size: 0.9rem; color: var(--muted); }
 
-/* "How we get this data": five <details> steps. Phones: a vertical list with a dashed line down the icons.
+/* "How we get this data": five <details> steps. Phones and tablets: a vertical list with a dashed line down the icons.
    Wide: a row of five; the open step's body is widened to the full row (500%, shifted left by its column),
    and name="journey" keeps only one step open so bodies never overlap. */
 .journey .lede { color: var(--muted); max-width: 65ch; }
@@ -294,7 +294,8 @@ details[open] > summary .step-icon { color: var(--card); background: var(--ink);
 .limits { margin: 0; padding-left: 1.1rem; max-width: 70ch; }
 .limits li + li { margin-top: 0.3rem; }
 
-@media (min-width: 48rem) {
+/* 64rem: below it, five columns are too narrow for the headings to fit the fixed height the open body relies on. */
+@media (min-width: 64rem) {
   .steps { grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; }
   .steps > li:not(:last-child)::after { left: calc(50% + 1.6rem); right: calc(-50% + 1.6rem); top: 1.4rem; bottom: auto; border-left: 0; border-top: 2px dashed var(--line); }
   /* Equal heights, so the open body (which spans the row) starts below every heading. */

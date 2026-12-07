@@ -110,7 +110,7 @@ export function dataJourney(fresh: Fresh, now: number): string {
         <li><strong>Emissions per kWh</strong>: Open Electricity reports the carbon dioxide from each kind of power station. We divide the total by the power made, giving grams of CO₂ for each kilowatt-hour (kWh, the unit on your bill). For hours still to come, we estimate it from the forecast renewable share, using how the two have matched over the past four weeks.</li>
         <li><strong>The cost for your plan</strong> uses your plan’s rate for each half hour (peak, off-peak or flat). With solar, the part your panels cover costs the feed-in credit you give up instead of the full rate.</li>
         <li><strong>The next 24 hours</strong> use AEMO’s forecast first. Past the end of it, we use the typical pattern for that weekday and time from the past four weeks, and show it faded.</li>
-        <li><strong>“Enough for about N homes”</strong> assumes an average NSW home uses about 5,700 kWh a year (0.65 kW on average), based on the ${link(AER_URL, 'Australian Energy Regulator’s 2020 household benchmarks')}.</li>
+        <li><strong>“Enough for about N homes”</strong> assumes an average NSW home uses about 5,600 to 5,700 kWh a year (roughly 0.65 kW on average), in line with the ${link(AER_URL, 'Australian Energy Regulator’s 2020 household benchmarks')}.</li>
       </ul>`);
 
   const page = step(5, '☰', 'This page', 'Plus the calendar feed, the WattsWeekly card and an evening email', `
