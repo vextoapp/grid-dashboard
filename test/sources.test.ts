@@ -27,6 +27,31 @@ test('parseOeMarket: price and demand per timestamp', () => {
   assert.equal(typeof m.get(T0)!.demand, 'number');
 });
 
+test('parseOeData with fueltech grouping rebuilds the same groups', () => {
+  const m = parseOeData(json('oe-data-fueltech.json'));
+  assert.equal(m.size, 3);
+  const T = Date.parse('2026-12-07T11:00:00+10:00');
+  const r = m.get(T)!;
+  const GROUPS = ['coal', 'gas', 'solar', 'wind', 'hydro', 'bioenergy', 'distillate', 'battery'];
+  assert.ok(Object.keys(r.mix).every((k) => GROUPS.includes(k)), Object.keys(r.mix).join());
+  assert.equal(r.rooftopMw, 4256.225);
+  assert.ok(Math.abs(r.mix.solar - (3378.164 + 4256.225)) < 1e-6);
+  assert.ok(Math.abs(r.mix.gas - 81.0291) < 1e-6);
+  assert.equal(r.mix.coal, 3840.2146);
+  // charging interval: net battery is negative
+  assert.ok(Math.abs(r.mix.battery - (0 - 1144.0459)) < 1e-6);
+  assert.ok(!('pumps' in r.mix) && !('battery_charging' in r.mix));
+});
+
+test('parseOeMarket reads curtailment', () => {
+  const m = parseOeMarket(json('oe-market-curtail.json'));
+  const r = m.get(Date.parse('2026-12-07T11:00:00+10:00'))!;
+  assert.equal(r.curtailSolarMw, 1239.2234);
+  assert.equal(r.curtailWindMw, 0);
+  assert.equal(r.price, 83.43);
+  assert.equal(parseOeMarket(json('oe-market.json')).get(T0)!.curtailSolarMw, null);
+});
+
 test('parseOeRooftop: 30-minute values keyed by period end', () => {
   const r = parseOeRooftop(json('oe-rooftop.json'));
   assert.equal(r.length, 4);

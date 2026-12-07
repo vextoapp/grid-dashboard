@@ -32,10 +32,14 @@ function inTransaction(db: DatabaseSync, fn: () => void): void {
   }
 }
 
+// Rooftop and switched-off figures come from different sources at different times, so a null never overwrites a stored value.
 export function upsertGrid(db: DatabaseSync, rows: GridRow[]): void {
-  const st = db.prepare(`INSERT INTO grid_5m (ts, price, demand, mix, emissions_t) VALUES (?, ?, ?, ?, ?)
-    ON CONFLICT(ts) DO UPDATE SET price = excluded.price, demand = excluded.demand, mix = excluded.mix, emissions_t = excluded.emissions_t`);
-  inTransaction(db, () => rows.forEach((r) => st.run(r.ts, r.price, r.demand, JSON.stringify(r.mix), r.emissionsT)));
+  const st = db.prepare(`INSERT INTO grid_5m (ts, price, demand, mix, emissions_t, rooftop_mw, curtail_solar, curtail_wind) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(ts) DO UPDATE SET price = excluded.price, demand = excluded.demand, mix = excluded.mix, emissions_t = excluded.emissions_t,
+      rooftop_mw = COALESCE(excluded.rooftop_mw, grid_5m.rooftop_mw),
+      curtail_solar = COALESCE(excluded.curtail_solar, grid_5m.curtail_solar),
+      curtail_wind = COALESCE(excluded.curtail_wind, grid_5m.curtail_wind)`);
+  inTransaction(db, () => rows.forEach((r) => st.run(r.ts, r.price, r.demand, JSON.stringify(r.mix), r.emissionsT, r.rooftopMw, r.curtailSolarMw, r.curtailWindMw)));
 }
 
 export function upsertForecast(db: DatabaseSync, rows: ForecastRow[], run: number): void {

@@ -11,12 +11,16 @@ export function openDb(path = process.env.GRID_DB ?? 'data/grid.db'): DatabaseSy
     PRAGMA busy_timeout = 5000;
 
     -- NSW1 actuals. mix is JSON {fueltech_group: MW}; emissions_t is tonnes over the interval.
+    -- rooftop_mw is included in mix.solar; curtail_* is solar/wind switched off (MW).
     CREATE TABLE IF NOT EXISTS grid_5m (
       ts          INTEGER PRIMARY KEY,
       price       REAL,
       demand      REAL,
       mix         TEXT,
-      emissions_t REAL
+      emissions_t REAL,
+      rooftop_mw    REAL,
+      curtail_solar REAL,
+      curtail_wind  REAL
     ) STRICT;
 
     -- Latest AEMO pre-dispatch forecast per half-hour (period ending).
@@ -76,6 +80,11 @@ export function openDb(path = process.env.GRID_DB ?? 'data/grid.db'): DatabaseSy
       value TEXT NOT NULL
     ) STRICT;
   `);
+  // Columns added after the first release: older databases get them here.
+  const have = (db.prepare('PRAGMA table_info(grid_5m)').all() as { name: string }[]).map((c) => c.name);
+  for (const col of ['rooftop_mw', 'curtail_solar', 'curtail_wind']) {
+    if (!have.includes(col)) db.exec(`ALTER TABLE grid_5m ADD COLUMN ${col} REAL`);
+  }
   return db;
 }
 

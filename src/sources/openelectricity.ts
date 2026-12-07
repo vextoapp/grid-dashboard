@@ -8,37 +8,77 @@ const DAY = 86_400_000;
 // Storage flows that would double-count the net `battery` group, or aren't generation.
 const NOT_GENERATION = new Set(['battery_charging', 'battery_discharging', 'pumps']);
 
-export type GridRow = { ts: number; price: number | null; demand: number | null; mix: Record<string, number>; emissionsT: number | null };
+// Rebuilds the same groups the API's own fueltech_group gives (solar includes rooftop), so mix and history stay as they were.
+// Battery is net (discharging minus charging, negative while charging); pumps are not generation.
+const FUELTECH_GROUP: Record<string, string> = {
+  coal_black: 'coal', coal_brown: 'coal',
+  gas_ccgt: 'gas', gas_ocgt: 'gas', gas_recip: 'gas', gas_steam: 'gas', gas_wcmg: 'gas',
+  solar_utility: 'solar', solar_rooftop: 'solar', solar_thermal: 'solar',
+  wind: 'wind', wind_offshore: 'wind',
+  hydro: 'hydro',
+  bioenergy_biomass: 'bioenergy', bioenergy_biogas: 'bioenergy',
+  distillate: 'distillate',
+};
+// The API's own net `battery` row would double-count the two flows below.
+const SKIP_FUELTECH = new Set(['battery', 'pumps']);
+const warnedFueltech = new Set<string>();
+
+export type GridRow = {
+  ts: number; price: number | null; demand: number | null; mix: Record<string, number>; emissionsT: number | null;
+  rooftopMw: number | null; curtailSolarMw: number | null; curtailWindMw: number | null;
+};
+type OeData = { mix: Record<string, number>; emissionsT: number | null; rooftopMw: number | null };
+type OeMarket = { price: number | null; demand: number | null; curtailSolarMw: number | null; curtailWindMw: number | null };
 type Series = { metric: string; results: { columns: Record<string, string>; data: [string, number | null][] }[] };
 
 const seriesOf = (json: unknown): Series[] => (json as { data?: Series[] }).data ?? [];
 
-export function parseOeData(json: unknown): Map<number, { mix: Record<string, number>; emissionsT: number | null }> {
-  const out = new Map<number, { mix: Record<string, number>; emissionsT: number | null }>();
-  const at = (ts: number) => out.get(ts) ?? out.set(ts, { mix: {}, emissionsT: null }).get(ts)!;
+// Reads either grouping: `fueltech_group` (backfill) or `fueltech` (live, which separates rooftop solar).
+export function parseOeData(json: unknown): Map<number, OeData> {
+  const out = new Map<number, OeData>();
+  const at = (ts: number) => out.get(ts) ?? out.set(ts, { mix: {}, emissionsT: null, rooftopMw: null }).get(ts)!;
   for (const s of seriesOf(json)) {
     for (const r of s.results) {
+      const tech = r.columns.fueltech;
       const group = r.columns.fueltech_group;
       for (const [iso, v] of r.data) {
         if (v === null) continue;
         const row = at(Date.parse(iso));
-        if (s.metric === 'power' && !NOT_GENERATION.has(group)) row.mix[group] = v;
         if (s.metric === 'emissions') row.emissionsT = (row.emissionsT ?? 0) + v;
+        if (s.metric !== 'power') continue;
+        if (tech === undefined) {
+          if (!NOT_GENERATION.has(group)) row.mix[group] = v;
+        } else if (tech === 'battery_discharging') row.mix.battery = (row.mix.battery ?? 0) + v;
+        else if (tech === 'battery_charging') row.mix.battery = (row.mix.battery ?? 0) - v;
+        else if (!SKIP_FUELTECH.has(tech)) {
+          const g = FUELTECH_GROUP[tech] ?? 'other';
+          if (g === 'other' && !warnedFueltech.has(tech)) {
+            warnedFueltech.add(tech);
+            console.warn(`Open Electricity: unknown fueltech "${tech}" counted as other`);
+          }
+          row.mix[g] = (row.mix[g] ?? 0) + v;
+          if (tech === 'solar_rooftop') row.rooftopMw = v;
+        }
       }
     }
   }
   return out;
 }
 
-export function parseOeMarket(json: unknown): Map<number, { price: number | null; demand: number | null }> {
-  const out = new Map<number, { price: number | null; demand: number | null }>();
+const MARKET_FIELD: Record<string, keyof OeMarket> = {
+  price: 'price', demand: 'demand', curtailment_solar_utility: 'curtailSolarMw', curtailment_wind: 'curtailWindMw',
+};
+
+export function parseOeMarket(json: unknown): Map<number, OeMarket> {
+  const out = new Map<number, OeMarket>();
   for (const s of seriesOf(json)) {
-    if (s.metric !== 'price' && s.metric !== 'demand') continue;
+    const field = MARKET_FIELD[s.metric];
+    if (!field) continue;
     for (const r of s.results) {
       for (const [iso, v] of r.data) {
         const ts = Date.parse(iso);
-        const row = out.get(ts) ?? out.set(ts, { price: null, demand: null }).get(ts)!;
-        row[s.metric] = v;
+        const row = out.get(ts) ?? out.set(ts, { price: null, demand: null, curtailSolarMw: null, curtailWindMw: null }).get(ts)!;
+        row[field] = v;
       }
     }
   }
@@ -58,8 +98,8 @@ export function parseOeRooftop(json: unknown): { slotEnd: number; mw: number }[]
 const auth = (key: string): Record<string, string> => (key ? { authorization: `Bearer ${key}` } : {});
 
 // Generation + emissions by fuel group, then price + demand, for the same query window.
-async function fetchDataAndMarket(common: string, key: string): Promise<{ data: ReturnType<typeof parseOeData>; market: ReturnType<typeof parseOeMarket> }> {
-  const data = parseOeData(await getJson(`${OE_BASE}/data/network/NEM?metrics=power&metrics=emissions&secondary_grouping=fueltech_group&${common}`, auth(key)));
+async function fetchDataAndMarket(common: string, key: string, grouping: string): Promise<{ data: ReturnType<typeof parseOeData>; market: ReturnType<typeof parseOeMarket> }> {
+  const data = parseOeData(await getJson(`${OE_BASE}/data/network/NEM?metrics=power&metrics=emissions&secondary_grouping=${grouping}&${common}`, auth(key)));
   const market = parseOeMarket(await getJson(`${OE_BASE}/market/network/NEM?metrics=price&metrics=demand&${common}`, auth(key)));
   return { data, market };
 }
@@ -68,7 +108,7 @@ async function fetchDataAndMarket(common: string, key: string): Promise<{ data: 
 export async function fetchGrid(sinceMs: number, key: string, now = Date.now()): Promise<GridRow[]> {
   const start = msToNemIso(Math.max(sinceMs, now - 7 * DAY));
   const common = `interval=5m&network_region=NSW1&primary_grouping=network_region&date_start=${start}`;
-  const { data, market } = await fetchDataAndMarket(common, key);
+  const { data, market } = await fetchDataAndMarket(common, key, 'fueltech');
   const stamps = [...new Set([...data.keys(), ...market.keys()])].sort((a, b) => a - b);
   return stamps.map((ts) => ({
     ts,
@@ -76,6 +116,10 @@ export async function fetchGrid(sinceMs: number, key: string, now = Date.now()):
     demand: market.get(ts)?.demand ?? null,
     mix: data.get(ts)?.mix ?? {},
     emissionsT: data.get(ts)?.emissionsT ?? null,
+    rooftopMw: data.get(ts)?.rooftopMw ?? null,
+    // Not requested from the market call yet (credit cost unconfirmed); null here never overwrites a stored value.
+    curtailSolarMw: market.get(ts)?.curtailSolarMw ?? null,
+    curtailWindMw: market.get(ts)?.curtailWindMw ?? null,
   }));
 }
 
@@ -87,8 +131,9 @@ export async function fetchRooftopForecast(key: string, now = Date.now()): Promi
 // Backfill: 30-minute history in chunks (Community limit is 16 days per 30m call).
 export async function fetchGrid30m(fromMs: number, toMs: number, key: string): Promise<GridRow[]> {
   const common = `interval=30m&network_region=NSW1&primary_grouping=network_region&date_start=${msToNemIso(fromMs)}&date_end=${msToNemIso(toMs)}`;
-  const { data, market } = await fetchDataAndMarket(common, key);
+  const { data, market } = await fetchDataAndMarket(common, key, 'fueltech_group');
   return [...data.keys()].sort((a, b) => a - b).map((ts) => ({
     ts, price: market.get(ts)?.price ?? null, demand: market.get(ts)?.demand ?? null, mix: data.get(ts)!.mix, emissionsT: data.get(ts)!.emissionsT,
+    rooftopMw: null, curtailSolarMw: null, curtailWindMw: null,
   }));
 }

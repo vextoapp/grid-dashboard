@@ -18,7 +18,7 @@ function seedDay(db: ReturnType<typeof openDb>, date: string) {
   for (let m = 0; m < 24 * 60; m += 5) {
     const ts = localMs(date, `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
     const sunny = m >= 9 * 60 && m < 15 * 60;
-    rows.push({ ts, price: sunny ? 10 : 150, demand: 8000, mix: { coal: sunny ? 3000 : 7000, solar: sunny ? 5000 : 0 }, emissionsT: ((sunny ? 3000 : 7000) * 0.9) / 12 });
+    rows.push({ ts, price: sunny ? 10 : 150, demand: 8000, mix: { coal: sunny ? 3000 : 7000, solar: sunny ? 5000 : 0 }, emissionsT: ((sunny ? 3000 : 7000) * 0.9) / 12, rooftopMw: null, curtailSolarMw: null, curtailWindMw: null });
     insertHome(db, { ts, pvW: sunny ? 4000 : 0, feedinW: 0, yieldToday: 0, feedinTotal: 0, consumeTotal: 0 });
   }
   upsertGrid(db, rows);

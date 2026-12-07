@@ -11,7 +11,7 @@ function deps(over: Partial<Deps> = {}): Deps & { calls: string[] } {
   return {
     calls,
     env: { OE_KEY: 'k' },
-    fetchGrid: async () => { calls.push('grid'); return [{ ts: NOW, price: 50, demand: 9000, mix: { coal: 5000 }, emissionsT: 400 }]; },
+    fetchGrid: async () => { calls.push('grid'); return [{ ts: NOW, price: 50, demand: 9000, mix: { coal: 5000 }, emissionsT: 400, rooftopMw: null, curtailSolarMw: null, curtailWindMw: null }]; },
     fetchRooftop: async () => { calls.push('rooftop'); return [{ slotEnd: NOW + 1_800_000, mw: 3000 }]; },
     fetchPredispatch: async () => { calls.push('aemo'); return [{ slotEnd: NOW + 1_800_000, price: 40, demand: 9000, solarMw: 2000, windMw: 500 }]; },
     fetchIrradiance: async () => { calls.push('weather'); return [{ ts: NOW, gti: 800 }]; },
