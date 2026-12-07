@@ -5,12 +5,27 @@ import { ATTRIBUTION, REPO_URL } from '../src/web/html.ts';
 import { lineChart } from '../src/web/chart.ts';
 import { readerPlan } from '../src/engine/defaults.ts';
 import type { Slot } from '../src/engine/types.ts';
+import type { Picture } from '../src/engine/picture.ts';
 import { localMs } from '../src/time.ts';
 
 const T0 = localMs('2026-12-02', '13:00');
 const slots: Slot[] = Array.from({ length: 48 }, (_, i) => ({
   start: T0 + i * 1_800_000, end: T0 + (i + 1) * 1_800_000, price: 80, renewShare: 0.4, gKwh: 500, solarKw: 2, typical: false,
 }));
+const PIC: Picture = {
+  ts: T0, stale: false,
+  sources: [
+    { key: 'coal', label: 'Coal', mw: 5000 },
+    { key: 'rooftop', label: 'Rooftop solar', mw: 2500 },
+    { key: 'import', label: 'From Queensland', mw: 620, neighbour: 'Queensland' },
+  ],
+  sinks: [
+    { key: 'homes', label: 'Homes and businesses', mw: 7710 },
+    { key: 'battery', label: 'Into big batteries', mw: 210 },
+    { key: 'export', label: 'To Victoria', mw: 200, neighbour: 'Victoria' },
+  ],
+  switchedOff: null, temps: { sydney: 31.4, canberra: 27 }, demandNote: 'high', renewShare: 0.3,
+};
 const appliance = { id: 'dishwasher', label: 'Dishwasher', kw: 1.8, hours: 2, earliest: '00:00', latest: '24:00', kind: 'delay' as const };
 const view = (over: Partial<HomeView> = {}): HomeView => ({
   live: { ts: T0, price: 80, renewShare: 0.42, gKwh: 480, mix: { coal: 5000, solar: 2500, wind: 600 } },
@@ -22,6 +37,8 @@ const view = (over: Partial<HomeView> = {}): HomeView => ({
   type: 'flat-solar',
   distributor: 'evoenergy',
   generatedAt: T0,
+  picture: PIC,
+  stations: [{ name: 'Bayswater', fuel: 'coal', lat: -32.39, lng: 150.95, capacityMw: 2640, mw: 1820 }],
   ...over,
 });
 
@@ -80,4 +97,40 @@ test('renders the footer with attribution, open source note and repo link', () =
   assert.ok(html.includes(ATTRIBUTION));
   assert.match(html, /open source \(MIT\)/i);
   assert.ok(html.includes(REPO_URL));
+});
+
+test('home shows the power card with summary, switch and both views', () => {
+  const html = renderHome(view());
+  assert.match(html, /<section id="power"[^>]*>\s*<h2[^>]*>Where your power comes from/);
+  assert.match(html, /<p id="power-summary">Right now coal makes 62% of NSW&#39;s power and solar \(big farms and rooftops\) 31%\./);
+  assert.match(html, /<button type="button" aria-pressed="true"[^>]*>How it flows<\/button>/);
+  assert.match(html, /<button type="button" aria-pressed="false"[^>]*>Where it’s made<\/button>/);
+  assert.match(html, /<svg class="flow"/);
+  assert.match(html, /<svg class="map"/);
+  assert.match(html, /Bayswater, coal, 1,820 MW now, 69% of its maximum/);
+  assert.match(html, /31° in Sydney, demand above normal/);
+  assert.match(html, /Big batteries charging 210 MW/);
+  assert.match(html, /Buying 620 MW from Queensland/);
+  assert.match(html, /Selling 200 MW to Victoria/);
+  assert.match(html, /<script src="\/public\/grid\.js\?v=[^"]+" defer><\/script>/);
+  assert.doesNotMatch(html, /as of/);
+});
+
+test('home no longer shows the old mix bars', () => {
+  const html = renderHome(view());
+  assert.doesNotMatch(html, /class="mix"/);
+  assert.doesNotMatch(html, /Where NSW's power is coming from now/);
+});
+
+test('card is omitted gracefully when picture is null', () => {
+  const html = renderHome(view({ picture: null }));
+  assert.match(html, /<section id="power"/);
+  assert.match(html, /Live data is catching up — check back in a few minutes\./);
+  assert.doesNotMatch(html, /<svg class="(flow|map)"/);
+  assert.doesNotMatch(html, /aria-pressed/);
+});
+
+test('stale picture shows "as of"', () => {
+  const html = renderHome(view({ picture: { ...PIC, ts: localMs('2026-12-02', '14:00'), stale: true } }));
+  assert.match(html, /<h2[^>]*>Where your power comes from <span class="as-of">as of 2:05 pm<\/span><\/h2>/);
 });

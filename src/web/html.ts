@@ -5,7 +5,7 @@ export const esc = (s: unknown): string => String(s).replace(/[&<>"']/g, (c) => 
 const aud = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' });
 export const dollars = (cents: number): string => aud.format(cents / 100);
 
-// Set at startup from a hash of app.css, so a deploy never serves a day-old stylesheet from caches.
+// Set at startup from a hash of app.css and grid.js, so a deploy never serves a day-old stylesheet or script from caches.
 let assetVersion = '1';
 export const setAssetVersion = (v: string) => (assetVersion = v);
 
@@ -54,6 +54,7 @@ ${opts.noindex ? '<meta name="robots" content="noindex">' : ''}
 <link rel="preload" href="/public/fonts/playfair-display-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/public/fonts/playfair-display-latin-600-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/public/app.css?v=${assetVersion}">
+<script src="/public/grid.js?v=${assetVersion}" defer></script>
 </head>
 <body${opts.bodyClass ? ` class="${esc(opts.bodyClass)}"` : ''}>
 ${chrome ? `<a class="skip" href="#main">Skip to the advice</a>

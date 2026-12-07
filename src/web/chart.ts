@@ -66,18 +66,3 @@ export function lineChart(series: { label: string; values: (number | null)[]; un
 }
 
 const fmtNum = (v: number) => (Math.abs(v) >= 100 ? Math.round(v).toString() : v.toFixed(Math.abs(v) >= 10 ? 0 : 1));
-
-const RENEWABLE = new Set(['solar', 'wind', 'hydro', 'bioenergy', 'biomass']);
-const NAMES: Record<string, string> = { coal: 'Coal', gas: 'Gas', solar: 'Solar (incl. rooftop)', wind: 'Wind', hydro: 'Hydro', battery: 'Batteries', bioenergy: 'Bioenergy', biomass: 'Biomass', distillate: 'Diesel' };
-
-// Generation right now, one bar per fuel.
-export function mixBars(mix: Record<string, number>): string {
-  const rows = Object.entries(mix).filter(([, mw]) => mw > 1).sort((a, b) => b[1] - a[1]);
-  const total = rows.reduce((x, [, mw]) => x + mw, 0);
-  if (total <= 0) return '';
-  return `<ul class="mix">${rows.map(([k, mw]) => {
-    const pct = (mw / total) * 100;
-    const cls = k === 'solar' ? 'is-solar' : RENEWABLE.has(k) ? 'is-renew' : k === 'battery' ? 'is-storage' : 'is-fossil';
-    return `<li><span class="mix-name">${esc(NAMES[k] ?? k)}</span><span class="mix-bar"><span class="${cls}" style="width:${pct.toFixed(1)}%"></span></span><span class="mix-val">${Math.round(pct)}%</span></li>`;
-  }).join('')}</ul>`;
-}

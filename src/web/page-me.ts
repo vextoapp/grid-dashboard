@@ -1,6 +1,7 @@
 // The private page (grid.vexto.app): Mohammad's plan, solar, today's cost, the charge log and the proof numbers.
 import { dollars, esc, layout } from './html.ts';
 import { dayRibbon } from './chart.ts';
+import { powerCard } from './power-card.ts';
 import { applianceRows, heatingCard, rankFor, verdictLine, type HomeView } from './page-home.ts';
 import { fmtTime } from '../time.ts';
 
@@ -52,6 +53,7 @@ export function renderMe(v: MeView): string {
   </section>
   <section><h2>Was the advice right?</h2>${accuracy}</section>
   <section><h2>What a home battery would save</h2>${battery}</section>
+  ${powerCard(h)}
   ${heatingCard(h.plan, h.slots[0])}
 </main>`;
   return layout('Your grid', body, { noindex: true });

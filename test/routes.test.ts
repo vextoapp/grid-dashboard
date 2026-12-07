@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { openDb } from '../src/db.ts';
 import { route, type Ctx } from '../src/web/routes.ts';
 
-const ctx = (): Ctx => ({ db: openDb(':memory:'), now: Date.UTC(2026, 11, 2, 2), statics: new Map([['/public/app.css', { type: 'text/css', body: Buffer.from('a{}') }]]), me: null });
+const ctx = (): Ctx => ({ db: openDb(':memory:'), now: Date.UTC(2026, 11, 2, 2), statics: new Map([['/public/app.css', { type: 'text/css', body: Buffer.from('a{}') }], ['/public/grid.js', { type: 'text/javascript; charset=utf-8', body: Buffer.from('1') }]]), me: null });
 const get = (host: string, path: string, c = ctx()) => route({ method: 'GET', host, url: new URL(`https://${host}${path}`), headers: host === 'grid.vexto.app' ? { 'cf-access-jwt-assertion': 'x' } : {} }, c);
 
 test('public host never serves private paths', () => {
@@ -24,6 +24,15 @@ test('public pages are cacheable at the edge and not frameable', () => {
   assert.equal(r.headers['cache-control'], 'public, max-age=60');
   assert.match(r.headers['content-security-policy'], /frame-ancestors 'none'/);
   assert.match(String(r.body), /Open Electricity/);
+  assert.match(String(r.body), /Live data is catching up/); // empty database: no picture, page still renders
+});
+
+test('public /grid.js is served with a long cache and a version query', () => {
+  const js = get('grid.wattsweekly.com', '/public/grid.js');
+  assert.equal(js.status, 200);
+  assert.equal(js.headers['content-type'], 'text/javascript; charset=utf-8');
+  assert.equal(js.headers['cache-control'], 'public, max-age=86400');
+  assert.match(String(get('grid.wattsweekly.com', '/').body), /<script src="\/public\/grid\.js\?v=[^"]+" defer>/);
 });
 
 test('embed may be framed by WattsWeekly only', () => {
@@ -82,6 +91,7 @@ test('/me renders on the private host', async () => {
   assert.equal(r.status, 200);
   assert.match(String(r.body), /I charged the BYD/);
   assert.match(String(r.body), /inverter not connected/);
+  assert.match(String(r.body), /<section id="power"/);
 });
 
 test('private host needs Cloudflare Access; unknown hosts get nothing', async () => {

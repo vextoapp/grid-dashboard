@@ -4,6 +4,8 @@ import { buildSlots, liveNow } from '../engine/slots.ts';
 import { bestWindow, verdictNow, worstWindow } from '../engine/advise.ts';
 import { APPLIANCES, type Distributor } from '../engine/defaults.ts';
 import { newestGridTs } from '../store.ts';
+import { buildPicture } from '../engine/picture.ts';
+import { stationsFor } from './map.ts';
 import type { Appliance, Plan, PlanType } from '../engine/types.ts';
 import type { HomeView } from './page-home.ts';
 import type { Custom } from './params.ts';
@@ -22,6 +24,8 @@ export function buildView(db: DatabaseSync, now: number, plan: Plan, type: PlanT
     distributor,
     generatedAt: now,
     custom,
+    picture: buildPicture(db, now),
+    stations: stationsFor(db),
   };
 }
 

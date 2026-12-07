@@ -1,11 +1,14 @@
-// The public dashboard: verdict, the 24-hour ribbon, a row per appliance, plan picker, detail charts, mix, heating.
+// The public dashboard: verdict, the 24-hour ribbon, a row per appliance, plan picker, where the power comes from, detail charts, heating.
 import { dollars, esc, layout } from './html.ts';
-import { dayRibbon, lineChart, mixBars } from './chart.ts';
+import { dayRibbon, lineChart } from './chart.ts';
+import { powerCard } from './power-card.ts';
 import { PLAN_TYPES, type Custom } from './params.ts';
 import { DISTRIBUTORS, type Distributor } from '../engine/defaults.ts';
 import { costC } from '../engine/tariffs.ts';
 import { fmtRange, fmtTime } from '../time.ts';
 import type { Appliance, Live, Plan, PlanType, Slot, Verdict, Window } from '../engine/types.ts';
+import type { Picture } from '../engine/picture.ts';
+import type { Station } from './map.ts';
 
 export type ApplianceAdvice = { appliance: Appliance; best: Window | null; worst: Window | null };
 export type HomeView = {
@@ -19,6 +22,8 @@ export type HomeView = {
   distributor: Distributor;
   generatedAt: number;
   custom?: Custom; // rates the reader typed; empty means the network's typical rates
+  picture: Picture | null; // what NSW is running on now; null until the collector has a grid row with a mix
+  stations: Station[];
 };
 
 const cents = (c: number | null) => (c === null ? '' : `${c.toFixed(1)}c/kWh`);
@@ -124,13 +129,13 @@ export function renderHome(v: HomeView): string {
     <ul class="rows">${applianceRows(v)}</ul>
   </section>
   ${planPicker(v)}
+  ${powerCard(v)}
   <section class="details">
     <h2>The next 24 hours in detail</h2>
     ${lineChart([{ label: 'Cost for your plan', values: v.slots.map((s) => costC(v.plan, s, 2)), unit: 'c/kWh' }], labels)}
     ${lineChart([{ label: 'Renewable share', values: v.slots.map((s) => Math.round(s.renewShare * 100)), unit: '% renewable' }], labels)}
     ${lineChart([{ label: 'Emissions', values: v.slots.map((s) => Math.round(s.gKwh)), unit: 'g CO₂/kWh' }], labels)}
   </section>
-  ${live ? `<section><h2>Where NSW's power is coming from now</h2>${mixBars(live.mix)}</section>` : ''}
   ${heatingCard(v.plan, v.slots[0])}
 </main>`;
   return layout('Grid right now', body, {

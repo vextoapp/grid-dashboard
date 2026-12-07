@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 
 const PORT = Number(process.env.PORT ?? 3001);
 const HOST = process.env.HOST ?? '127.0.0.1';
-const TYPES: Record<string, string> = { '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const TYPES: Record<string, string> = { '.css': 'text/css', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
 // Static files are small; load them once.
 const statics: Ctx['statics'] = new Map();
@@ -23,7 +23,8 @@ for (const dir of ['', 'fonts']) {
   }
 }
 
-setAssetVersion(createHash('sha1').update(statics.get('/public/app.css')?.body ?? '').digest('hex').slice(0, 8));
+// One version for both, so a deploy cache-busts the stylesheet and the script together.
+setAssetVersion(createHash('sha1').update(statics.get('/public/app.css')?.body ?? '').update(statics.get('/public/grid.js')?.body ?? '').digest('hex').slice(0, 8));
 
 const db = openDb();
 const me = loadMeSafe();
