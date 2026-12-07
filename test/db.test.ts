@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openDb, getMeta, setMeta } from '../src/db.ts';
 
-const TABLES = ['charges', 'emails', 'flows_5m', 'forecast_30m', 'grid_5m', 'home_5m', 'meta', 'recommendations', 'rooftop_30m', 'unit_now', 'weather_1h'];
+const TABLES = ['charges', 'emails', 'facilities', 'flows_5m', 'forecast_30m', 'grid_5m', 'home_5m', 'meta', 'recommendations', 'rooftop_30m', 'unit_now', 'weather_1h'];
 
 test('openDb creates every table', () => {
   const db = openDb(':memory:');

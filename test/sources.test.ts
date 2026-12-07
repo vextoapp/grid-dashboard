@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseOeData, parseOeMarket, parseOeRooftop } from '../src/sources/openelectricity.ts';
+import { parseOeData, parseOeMarket, parseOeRooftop, parseOeFacilities } from '../src/sources/openelectricity.ts';
 import { parseNemwebIndex, parsePredispatch } from '../src/sources/aemo.ts';
 import { parseOpenMeteo } from '../src/sources/openmeteo.ts';
 import { parseSolax } from '../src/sources/solax.ts';
@@ -99,4 +99,19 @@ test('parsePredispatch skips rows with an empty price', () => {
 test('parsePredispatchZip streams the zip to the same rows', async () => {
   const { parsePredispatchZip } = await import('../src/sources/aemo.ts');
   assert.deepEqual(await parsePredispatchZip(fx('predispatch-mini.zip')), parsePredispatch(fx('predispatch-mini.csv')));
+});
+
+test('parseOeFacilities maps units to a facility with location and capacity', () => {
+  const f = parseOeFacilities(json('oe-facilities.json'));
+  const by = Object.fromEntries(f.map((x) => [x.code, x]));
+  assert.deepEqual(by.BAYSWATER, { code: 'BAYSWATER', name: 'Bayswater', fuel: 'coal', lat: -32.3361, lng: 150.9489, capacityMw: 2640, duids: ['BW01', 'BW02', 'BW03', 'BW04'] });
+  assert.equal(by.TALLAWARRA.fuel, 'gas');
+  assert.equal(by.SAPPHIRE.fuel, 'wind');
+  assert.equal(by.NYNGAN.fuel, 'solar');
+  assert.equal(by.WALLGROVE.fuel, 'battery');
+  assert.equal(by.TUMUT3.fuel, 'hydro'); // pumped hydro counts as hydro
+});
+
+test('parseOeFacilities skips facilities without a location', () => {
+  assert.ok(!parseOeFacilities(json('oe-facilities.json')).some((x) => x.code === 'NOLOC'));
 });

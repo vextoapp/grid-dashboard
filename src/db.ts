@@ -69,6 +69,17 @@ export function openDb(path = process.env.GRID_DB ?? 'data/grid.db'): DatabaseSy
       mw   REAL NOT NULL
     ) STRICT;
 
+    -- NSW power stations from Open Electricity, replaced once a day. duids is a JSON array of unit codes.
+    CREATE TABLE IF NOT EXISTS facilities (
+      code        TEXT PRIMARY KEY,
+      name        TEXT NOT NULL,
+      fuel        TEXT NOT NULL,
+      lat         REAL NOT NULL,
+      lng         REAL NOT NULL,
+      capacity_mw REAL NOT NULL,
+      duids       TEXT NOT NULL
+    ) STRICT;
+
     CREATE TABLE IF NOT EXISTS recommendations (
       day       TEXT NOT NULL,
       appliance TEXT NOT NULL,

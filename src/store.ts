@@ -1,7 +1,7 @@
 // Writes collected rows and tracks when each source last ran (meta key `last:<source>`).
 import type { DatabaseSync } from 'node:sqlite';
 import { getMeta, setMeta } from './db.ts';
-import type { GridRow } from './sources/openelectricity.ts';
+import type { GridRow, Facility } from './sources/openelectricity.ts';
 import type { ForecastRow } from './sources/aemo.ts';
 import type { Flow, UnitOutput } from './sources/dispatch.ts';
 import type { HomeRow } from './sources/solax.ts';
@@ -66,6 +66,16 @@ export function replaceUnits(db: DatabaseSync, rows: UnitOutput[]): void {
   inTransaction(db, () => {
     db.exec('DELETE FROM unit_now');
     rows.forEach((r) => st.run(r.duid, r.ts, r.mw));
+  });
+}
+
+// An empty list keeps yesterday's stations rather than blanking the map.
+export function replaceFacilities(db: DatabaseSync, rows: Facility[]): void {
+  if (!rows.length) return;
+  const st = db.prepare('INSERT INTO facilities (code, name, fuel, lat, lng, capacity_mw, duids) VALUES (?, ?, ?, ?, ?, ?, ?)');
+  inTransaction(db, () => {
+    db.exec('DELETE FROM facilities');
+    rows.forEach((r) => st.run(r.code, r.name, r.fuel, r.lat, r.lng, r.capacityMw, JSON.stringify(r.duids)));
   });
 }
 

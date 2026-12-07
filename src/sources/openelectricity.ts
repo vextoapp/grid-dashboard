@@ -10,7 +10,7 @@ const NOT_GENERATION = new Set(['battery_charging', 'battery_discharging', 'pump
 
 // Rebuilds the same groups the API's own fueltech_group gives (solar includes rooftop), so mix and history stay as they were.
 // Battery is net (discharging minus charging, negative while charging); pumps are not generation.
-const FUELTECH_GROUP: Record<string, string> = {
+export const FUELTECH_GROUP: Record<string, string> = {
   coal_black: 'coal', coal_brown: 'coal',
   gas_ccgt: 'gas', gas_ocgt: 'gas', gas_recip: 'gas', gas_steam: 'gas', gas_wcmg: 'gas',
   solar_utility: 'solar', solar_rooftop: 'solar', solar_thermal: 'solar',
@@ -136,4 +136,31 @@ export async function fetchGrid30m(fromMs: number, toMs: number, key: string): P
     ts, price: market.get(ts)?.price ?? null, demand: market.get(ts)?.demand ?? null, mix: data.get(ts)!.mix, emissionsT: data.get(ts)!.emissionsT,
     rooftopMw: null, curtailSolarMw: null, curtailWindMw: null,
   }));
+}
+
+export type Facility = { code: string; name: string; fuel: string; lat: number; lng: number; capacityMw: number; duids: string[] };
+type OeUnit = { code: string; fueltech_id: string | null; capacity_registered: number | null };
+type OeFacility = { code: string; name: string; location: { lat: number; lng: number } | null; units?: OeUnit[] };
+
+// Map groups: batteries (either direction) are `battery`, pumped hydro is `hydro`, rooftop never appears as a facility.
+const facilityGroup = (tech: string | null): string =>
+  !tech ? 'other' : tech.startsWith('battery') ? 'battery' : tech === 'pumps' ? 'hydro' : FUELTECH_GROUP[tech] ?? 'other';
+
+// One entry per power station that has a location; its fuel is that of its largest unit.
+export function parseOeFacilities(json: unknown): Facility[] {
+  const out: Facility[] = [];
+  for (const f of (json as { data?: OeFacility[] }).data ?? []) {
+    const units = f.units ?? [];
+    if (!f.location || !units.length) continue;
+    const largest = units.reduce((a, b) => ((b.capacity_registered ?? 0) > (a.capacity_registered ?? 0) ? b : a));
+    out.push({
+      code: f.code, name: f.name, fuel: facilityGroup(largest.fueltech_id), lat: f.location.lat, lng: f.location.lng,
+      capacityMw: units.reduce((n, x) => n + (x.capacity_registered ?? 0), 0), duids: units.map((x) => x.code),
+    });
+  }
+  return out;
+}
+
+export async function fetchFacilities(key: string): Promise<Facility[]> {
+  return parseOeFacilities(await getJson(`${OE_BASE}/facilities/?network_region=NSW1&status_id=operating`, auth(key)));
 }

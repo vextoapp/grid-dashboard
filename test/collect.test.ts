@@ -13,6 +13,7 @@ function deps(over: Partial<Deps> = {}): Deps & { calls: string[] } {
     env: { OE_KEY: 'k' },
     fetchGrid: async () => { calls.push('grid'); return [{ ts: NOW, price: 50, demand: 9000, mix: { coal: 5000 }, emissionsT: 400, rooftopMw: null, curtailSolarMw: null, curtailWindMw: null }]; },
     fetchRooftop: async () => { calls.push('rooftop'); return [{ slotEnd: NOW + 1_800_000, mw: 3000 }]; },
+    fetchFacilities: async () => { calls.push('facilities'); return [{ code: 'BAYSWATER', name: 'Bayswater', fuel: 'coal', lat: -32.3, lng: 150.9, capacityMw: 2640, duids: ['BW01', 'BW02'] }]; },
     fetchPredispatch: async () => { calls.push('aemo'); return [{ slotEnd: NOW + 1_800_000, price: 40, demand: 9000, solarMw: 2000, windMw: 500 }]; },
     fetchDispatch: async () => {
       calls.push('dispatch');
@@ -40,7 +41,7 @@ test('sources run on their own schedules; SolaX only with a token', async () => 
   const db = openDb(':memory:');
   const d = deps();
   await runCollect(db, NOW, d);
-  assert.deepEqual(d.calls.sort(), ['aemo', 'dispatch', 'grid', 'rooftop', 'weather']);
+  assert.deepEqual(d.calls.sort(), ['aemo', 'dispatch', 'facilities', 'grid', 'rooftop', 'weather']);
   d.calls.length = 0;
   await runCollect(db, NOW + 300_000, d); // 5 min later: only dispatch is due
   assert.deepEqual(d.calls, ['dispatch']);
@@ -107,4 +108,14 @@ test('an empty dispatch report keeps the previous unit readings', async () => {
   await runCollect(db, NOW, deps());
   await runCollect(db, NOW + 300_000, deps({ fetchDispatch: async () => ({ flows: [], units: [] }) }));
   assert.equal((db.prepare('SELECT count(*) AS n FROM unit_now').get() as { n: number }).n, 1);
+});
+
+test('collector fetches facilities at most once a day', async () => {
+  const db = openDb(':memory:');
+  const d = deps();
+  await runCollect(db, NOW, d);
+  await runCollect(db, NOW + 5 * 60_000, d);
+  assert.equal(d.calls.filter((c) => c === 'facilities').length, 1);
+  const row = db.prepare('SELECT name, fuel, duids FROM facilities').get() as { name: string; fuel: string; duids: string };
+  assert.deepEqual([row.name, row.fuel, row.duids], ['Bayswater', 'coal', '["BW01","BW02"]']);
 });

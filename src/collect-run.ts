@@ -1,8 +1,8 @@
 // One collector run (every 5 minutes). Each source has its own schedule and its own try/catch,
-// so one failing source never blocks the others. Open Electricity budget: 2 calls per 10 min + 1 per hour = 312/day.
+// so one failing source never blocks the others. Open Electricity budget: 2 calls per 10 min + 1 per hour + 1 per day = 313/day.
 import type { DatabaseSync } from 'node:sqlite';
-import { due, markRun, newestGridTs, upsertGrid, upsertCurtailment, insertFlows, replaceUnits, upsertForecast, upsertRooftop, upsertWeather, insertHome } from './store.ts';
-import { fetchGrid, fetchRooftopForecast, type GridRow } from './sources/openelectricity.ts';
+import { due, markRun, newestGridTs, upsertGrid, upsertCurtailment, insertFlows, replaceUnits, replaceFacilities, upsertForecast, upsertRooftop, upsertWeather, insertHome } from './store.ts';
+import { fetchGrid, fetchRooftopForecast, fetchFacilities, type GridRow, type Facility } from './sources/openelectricity.ts';
 import { fetchPredispatch, type ForecastRow } from './sources/aemo.ts';
 import { fetchDispatch, unknownNswLinks, INTERCONNECTORS } from './sources/dispatch.ts';
 import { fetchIrradiance } from './sources/openmeteo.ts';
@@ -14,6 +14,7 @@ export type Deps = {
   env: Record<string, string | undefined>;
   fetchGrid: (sinceMs: number, key: string, now: number) => Promise<GridRow[]>;
   fetchRooftop: (key: string, now: number) => Promise<{ slotEnd: number; mw: number }[]>;
+  fetchFacilities: (key: string) => Promise<Facility[]>;
   fetchPredispatch: () => Promise<ForecastRow[]>;
   fetchDispatch: typeof fetchDispatch;
   fetchIrradiance: () => Promise<{ ts: number; gti: number }[]>;
@@ -24,6 +25,7 @@ export const realDeps = (env: Record<string, string | undefined>): Deps => ({
   env,
   fetchGrid,
   fetchRooftop: fetchRooftopForecast,
+  fetchFacilities,
   fetchPredispatch,
   fetchDispatch,
   fetchIrradiance: () => fetchIrradiance(),
@@ -55,6 +57,11 @@ export async function runCollect(db: DatabaseSync, now: number, d: Deps): Promis
     const rows = await d.fetchRooftop(key, now);
     upsertRooftop(db, rows);
     return `${rows.length} slots`;
+  });
+  await source('facilities', 24 * 60 * MIN, async () => {
+    const rows = await d.fetchFacilities(key);
+    replaceFacilities(db, rows);
+    return `${rows.length} stations`;
   });
   await source('weather', 60 * MIN, async () => {
     const rows = await d.fetchIrradiance();
