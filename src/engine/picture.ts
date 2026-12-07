@@ -126,7 +126,7 @@ function temps(db: DatabaseSync, now: number): Picture['temps'] {
 function demandNote(db: DatabaseSync, row: Row): Picture['demandNote'] {
   if (row.demand === null) return null;
   const nemOffset = 10 * 3_600_000;
-  const r = db.prepare('SELECT AVG(demand) AS m FROM grid_5m WHERE demand IS NOT NULL AND ts >= ? AND ts < ? AND ((ts + ?) % ?) / ? = ?')
+  const r = db.prepare('SELECT AVG(demand) AS m FROM grid_5m WHERE demand IS NOT NULL AND ts >= ? AND ts < ? AND CAST(((ts + ?) % ?) / ? AS INTEGER) = ?')
     .get(row.ts - 28 * DAY, row.ts, nemOffset, DAY, HALF, Math.floor(((row.ts + nemOffset) % DAY) / HALF)) as { m: number | null };
   if (!r.m) return null;
   const ratio = row.demand / r.m;

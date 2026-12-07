@@ -172,6 +172,15 @@ test('temperatures from the nearest hour within 2 hours; demand note against the
   assert.equal(q.demandNote, null);
 });
 
+test('demand note matches past rows anywhere in the same half-hour, not only on the boundary', () => {
+  const db = openDb(':memory:');
+  const at = ROW + 5 * MIN; // 12:05 pm NEM
+  for (let d = 1; d <= 3; d++) for (const m of [5, 10]) grid(db, NIGHT, { ts: ROW - d * 86_400_000 + m * MIN, demand: 8000 });
+  grid(db, NIGHT, { ts: ROW - 86_400_000 + 30 * MIN, demand: 20000 }); // next half-hour: must not count
+  grid(db, NIGHT, { rooftop: 0, demand: 8000, ts: at }); // 'low' if the next half-hour leaked in
+  assert.equal(buildPicture(db, NOW)!.demandNote, 'normal');
+});
+
 test('missing flows and facilities still builds a picture', () => {
   const db = openDb(':memory:');
   grid(db, MIDDAY, { rooftop: 3000 });
