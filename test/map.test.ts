@@ -24,7 +24,7 @@ const PIC: Picture = {
 };
 
 // The fixture's nine NSW stations, with live output for most of their units.
-function fixtureStations(): Station[] {
+function fixtureStations(now = TS): Station[] {
   const db = openDb(':memory:');
   replaceFacilities(db, parseOeFacilities(JSON.parse(readFileSync(new URL('./fixtures/oe-facilities.json', import.meta.url), 'utf8'))));
   const mw: Record<string, number> = {
@@ -34,7 +34,7 @@ function fixtureStations(): Station[] {
     VPGS1: 600, LYA1: 500, // Victorian units: never counted
   };
   replaceUnits(db, Object.entries(mw).map(([duid, v]) => ({ duid, ts: TS, mw: v })));
-  return stationsFor(db); // Wallgrove has no reading at all
+  return stationsFor(db, now); // Wallgrove has no reading at all
 }
 
 const stationTags = (svg: string) => [...svg.matchAll(/<g class="stn[^"]*"[^>]*>/g)].map((m) => m[0]);
@@ -56,6 +56,15 @@ test('stationsFor sums only each NSW station\'s own units, clamps at zero, and i
   assert.equal(by['Tumut 3'].mw, 900); // the pump unit isn't part of the station
   assert.equal(by.Colongra.mw, 0);
   assert.equal(by['Wallgrove Battery'].mw, null);
+});
+
+test('unit readings more than 15 minutes old count as unavailable, so the map never shows old output as now', () => {
+  const MIN = 60_000;
+  assert.equal(fixtureStations(TS + 15 * MIN).find((s) => s.name === 'Bayswater')!.mw, 1820);
+  const old = fixtureStations(TS + 16 * MIN);
+  assert.ok(old.every((s) => s.mw === null));
+  const svg = mapSvg(PIC, old);
+  assert.ok(stationTags(svg).map(labelOf).includes('Bayswater, coal, live output unavailable'));
 });
 
 test('one focusable station per facility with an accessible name', () => {

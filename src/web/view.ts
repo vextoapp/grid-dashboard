@@ -41,7 +41,7 @@ export function buildView(db: DatabaseSync, now: number, plan: Plan, type: PlanT
     generatedAt: now,
     custom,
     picture: buildPicture(db, now),
-    stations: stationsFor(db),
+    stations: stationsFor(db, now),
     records: cachedRecords(db, now),
     fresh: freshness(db),
   };

@@ -31,12 +31,16 @@ const fuelClass = (fuel: string) =>
 const mwText = (mw: number) => `${Math.round(mw).toLocaleString('en-AU')} MW`;
 const f = (n: number) => n.toFixed(1).replace(/\.0$/, '');
 
+// Unit readings arrive every 5 minutes. Older than 15 minutes (two missed runs plus NEMWeb's lag) they no longer
+// describe "now", so the station shows "live output unavailable"; the border arrows use the same limit.
+const UNIT_MAX_AGE = 15 * 60_000;
+
 // Each NSW station with the sum of its units' latest output. unit_now holds every NEM unit, so only the DUIDs listed
 // against a NSW station count. Idle units can read slightly negative: a station never shows below zero.
-export function stationsFor(db: DatabaseSync): Station[] {
+export function stationsFor(db: DatabaseSync, now: number): Station[] {
   const rows = db.prepare(`SELECT f.name, f.fuel, f.lat, f.lng, f.capacity_mw AS capacityMw,
-      (SELECT SUM(u.mw) FROM json_each(f.duids) j JOIN unit_now u ON u.duid = j.value) AS mw
-    FROM facilities f ORDER BY f.name`).all() as Station[];
+      (SELECT SUM(u.mw) FROM json_each(f.duids) j JOIN unit_now u ON u.duid = j.value AND u.ts >= ?) AS mw
+    FROM facilities f ORDER BY f.name`).all(now - UNIT_MAX_AGE) as Station[];
   return rows.map((r) => ({ ...r, mw: r.mw === null ? null : Math.max(0, r.mw) }));
 }
 
