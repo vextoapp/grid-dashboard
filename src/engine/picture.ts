@@ -49,7 +49,7 @@ export function buildPicture(db: DatabaseSync, now: number): Picture | null {
   const add = (k: Source['key'], mw: number) => gen.set(k, (gen.get(k) ?? 0) + mw);
   for (const [k, v] of Object.entries(mix)) {
     if (k === 'battery' || v <= 0) continue;
-    add(k in FUEL_LABELS || k === 'solar' ? (k as Source['key']) : 'other', v);
+    add(Object.hasOwn(FUEL_LABELS, k) || k === 'solar' ? (k as Source['key']) : 'other', v);
   }
   const rooftop = rooftopMw(db, row);
   const solarAll = gen.get('solar') ?? 0;

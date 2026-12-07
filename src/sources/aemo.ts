@@ -7,8 +7,14 @@ import { scanMms, scanMmsZipStream } from '../mms.ts';
 const DIR = 'https://nemweb.com.au/Reports/Current/PredispatchIS_Reports/';
 export type ForecastRow = { slotEnd: number; price: number; demand: number; solarMw: number; windMw: number };
 
-export function parseNemwebIndex(html: string): string[] {
-  const links = [...html.matchAll(/href="([^"]+\.zip)"/gi)].map((m) => (m[1].startsWith('/') ? `https://nemweb.com.au${m[1]}` : m[1]));
+// Zip links on an index page, resolved against the index's own address. Only https links on nemweb.com.au are kept:
+// the page is third-party HTML, so a link elsewhere (or over plain http) is never followed.
+export function parseNemwebIndex(html: string, dir: string): string[] {
+  const links: string[] = [];
+  for (const m of html.matchAll(/href="([^"]+\.zip)"/gi)) {
+    const u = URL.parse(m[1], dir);
+    if (u?.protocol === 'https:' && u.host === 'nemweb.com.au') links.push(u.href);
+  }
   return [...new Set(links)].sort();
 }
 
@@ -31,7 +37,7 @@ function toRows(t: Record<string, Record<string, string>[]>): ForecastRow[] {
 }
 
 export async function fetchPredispatch(): Promise<ForecastRow[]> {
-  const latest = parseNemwebIndex(await getText(DIR)).filter((u) => /PUBLIC_PREDISPATCHIS_/.test(u)).at(-1);
+  const latest = parseNemwebIndex(await getText(DIR), DIR).filter((u) => /PUBLIC_PREDISPATCHIS_/.test(u)).at(-1);
   if (!latest) throw new Error('No pre-dispatch file listed');
   return parsePredispatchZip(await getBuffer(latest));
 }

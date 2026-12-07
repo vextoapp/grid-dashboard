@@ -20,6 +20,8 @@ export const FUELTECH_GROUP: Record<string, string> = {
   distillate: 'distillate',
 };
 // The API's own net `battery` row would double-count the two flows below.
+// Own keys only, so a fueltech like `constructor` from the feed reads as other, not as an Object.prototype member.
+const groupOf = (tech: string): string => (Object.hasOwn(FUELTECH_GROUP, tech) ? FUELTECH_GROUP[tech] : 'other');
 const SKIP_FUELTECH = new Set(['battery', 'pumps']);
 const warnedFueltech = new Set<string>();
 
@@ -55,7 +57,7 @@ export function parseOeData(json: unknown): Map<number, OeData> {
         } else if (tech === 'battery_discharging') row.mix.battery = (row.mix.battery ?? 0) + v;
         else if (tech === 'battery_charging') row.mix.battery = (row.mix.battery ?? 0) - v;
         else if (!SKIP_FUELTECH.has(tech)) {
-          const g = FUELTECH_GROUP[tech] ?? 'other';
+          const g = groupOf(tech);
           if (g === 'other' && !warnedFueltech.has(tech)) {
             warnedFueltech.add(tech);
             console.warn(`Open Electricity: unknown fueltech "${tech}" counted as other`);
@@ -148,7 +150,7 @@ type OeFacility = { code: string; name: string; location: { lat: number; lng: nu
 
 // Map groups: batteries (either direction) are `battery`, pumped hydro is `hydro`, rooftop never appears as a facility.
 const facilityGroup = (tech: string | null): string =>
-  !tech ? 'other' : tech.startsWith('battery') ? 'battery' : tech === 'pumps' ? 'hydro' : FUELTECH_GROUP[tech] ?? 'other';
+  !tech ? 'other' : tech.startsWith('battery') ? 'battery' : tech === 'pumps' ? 'hydro' : groupOf(tech);
 
 // Only operating units that generate count: retired units are gone, and pumps and battery charging are loads
 // (their consumption must not add to a station's output or capacity).

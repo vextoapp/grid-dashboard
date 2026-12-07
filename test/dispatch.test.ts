@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { scanMms } from '../src/mms.ts';
-import { INTERCONNECTORS, WANT_DISPATCHIS, WANT_SCADA, parseInterconnectors, parseCurtailment, intoNsw, unknownNswLinks, parseScada } from '../src/sources/dispatch.ts';
+import { INTERCONNECTORS, WANT_DISPATCHIS, WANT_SCADA, parseInterconnectors, parseCurtailment, intoNsw, unknownNswLinks, parseScada, isKnownLink } from '../src/sources/dispatch.ts';
 
 const dispatchIs = readFileSync(new URL('./fixtures/dispatchis-sample.csv', import.meta.url));
 const scada = readFileSync(new URL('./fixtures/scada-sample.csv', import.meta.url));
@@ -59,4 +59,13 @@ test('parseScada reads unit output', () => {
   const rows = parseScada(scanMms(scada, WANT_SCADA));
   assert.equal(rows.length, 13);
   assert.deepEqual(rows.find((r) => r.duid === 'BW02'), { ts: END, duid: 'BW02', mw: 684.88593 });
+});
+
+test('interconnector ids that match Object.prototype keys are not known links', () => {
+  const rows = [{ ts: END, id: 'constructor', mw: 50 }, { ts: END, id: 'VIC1-NSW1', mw: 10 }];
+  assert.deepEqual(intoNsw(rows), [{ neighbour: 'Victoria', mw: 10 }]);
+  assert.deepEqual(unknownNswLinks(rows), ['constructor']);
+  assert.equal(WANT_DISPATCHIS['DISPATCH,INTERCONNECTORRES']({ INTERVENTION: '0', INTERCONNECTORID: 'constructor' }), false);
+  assert.equal(isKnownLink('constructor'), false);
+  assert.equal(isKnownLink('NSW1-QLD1'), true);
 });

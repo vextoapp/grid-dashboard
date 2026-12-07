@@ -4,7 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { due, markRun, markOk, newestGridTs, upsertGrid, upsertCurtailment, insertFlows, replaceUnits, replaceFacilities, upsertForecast, upsertRooftop, upsertWeather, insertHome } from './store.ts';
 import { fetchGrid, fetchRooftopForecast, fetchFacilities, type GridRow, type Facility } from './sources/openelectricity.ts';
 import { fetchPredispatch, type ForecastRow } from './sources/aemo.ts';
-import { fetchDispatch, unknownNswLinks, INTERCONNECTORS } from './sources/dispatch.ts';
+import { fetchDispatch, unknownNswLinks, isKnownLink } from './sources/dispatch.ts';
 import { fetchWeather } from './sources/openmeteo.ts';
 import { fetchSolax, type HomeRow } from './sources/solax.ts';
 
@@ -84,7 +84,7 @@ export async function runCollect(db: DatabaseSync, now: number, d: Deps): Promis
   // Live flows, station output and switched-off solar and wind: two small zips (about 25 KB), so well before the big pre-dispatch file.
   await source('dispatch', 5 * MIN, async () => {
     const { flows, units, curtail } = await d.fetchDispatch();
-    insertFlows(db, flows.filter((f) => f.id in INTERCONNECTORS), now);
+    insertFlows(db, flows.filter((f) => isKnownLink(f.id)), now);
     replaceUnits(db, units);
     if (curtail) upsertCurtailment(db, curtail);
     const unknown = unknownNswLinks(flows);

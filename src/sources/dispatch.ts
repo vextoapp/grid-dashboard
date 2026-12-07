@@ -25,7 +25,9 @@ export const INTERCONNECTORS: Record<string, { neighbour: Neighbour; nswIsFrom: 
   'NSW1-SA1': { neighbour: 'South Australia', nswIsFrom: true },
 };
 
-const touchesNsw = (id: string) => id in INTERCONNECTORS || id.includes('NSW');
+// Own keys only: an id like `constructor` from the feed must not match Object.prototype.
+export const isKnownLink = (id: string): boolean => Object.hasOwn(INTERCONNECTORS, id);
+const touchesNsw = (id: string) => isKnownLink(id) || id.includes('NSW');
 const noIntervention = (r: Record<string, string>) => r.INTERVENTION === '0';
 
 export const WANT_DISPATCHIS: Record<string, Filter> = {
@@ -47,14 +49,14 @@ export function parseInterconnectors(t: Tables): Flow[] {
 export function intoNsw(rows: Flow[]): { neighbour: Neighbour; mw: number }[] {
   const sums = new Map<Neighbour, number>();
   for (const r of rows) {
+    if (!isKnownLink(r.id)) continue;
     const link = INTERCONNECTORS[r.id];
-    if (!link) continue;
     sums.set(link.neighbour, (sums.get(link.neighbour) ?? 0) + (link.nswIsFrom ? -r.mw : r.mw));
   }
   return [...sums].map(([neighbour, mw]) => ({ neighbour, mw }));
 }
 
-export const unknownNswLinks = (rows: Flow[]): string[] => [...new Set(rows.map((r) => r.id))].filter((id) => !(id in INTERCONNECTORS));
+export const unknownNswLinks = (rows: Flow[]): string[] => [...new Set(rows.map((r) => r.id))].filter((id) => !isKnownLink(id));
 
 // Solar and wind that could have run but were switched off: what was available minus what dispatch asked for.
 // ts is the interval START (SETTLEMENTDATE less 5 minutes), the way grid_5m rows are labelled.
@@ -70,7 +72,7 @@ export function parseScada(t: Tables): UnitOutput[] {
 }
 
 async function newestZip(dir: string, prefix: string): Promise<Buffer> {
-  const latest = parseNemwebIndex(await getText(dir)).filter((u) => u.includes(prefix)).at(-1);
+  const latest = parseNemwebIndex(await getText(dir), dir).filter((u) => u.includes(prefix)).at(-1);
   if (!latest) throw new Error(`No ${prefix} file listed`);
   return getBuffer(latest);
 }

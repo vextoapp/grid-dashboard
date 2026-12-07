@@ -262,3 +262,11 @@ test('homesFor rounds to 2 significant figures', () => {
   assert.equal(homesFor(1), 'about 1,500 homes');
   assert.equal(homesFor(1250), 'about 1.9 million homes');
 });
+
+test('a mix key that matches an Object.prototype key counts as other', () => {
+  const db = openDb(':memory:');
+  grid(db, { ...MIDDAY, constructor: 400 }, { rooftop: 3000 });
+  const p = buildPicture(db, NOW)!;
+  assert.ok(p.sources.every((s) => typeof s.label === 'string'), 'every label is text');
+  assert.ok(!p.sources.some((s) => (s.key as string) === 'constructor'));
+});

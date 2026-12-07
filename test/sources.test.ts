@@ -80,9 +80,35 @@ test('parseOeRooftop: 30-minute values keyed by period end', () => {
 });
 
 test('parseNemwebIndex lists zip links, oldest first', () => {
-  const links = parseNemwebIndex(fx('nemweb-index.html').toString());
+  const links = parseNemwebIndex(fx('nemweb-index.html').toString(), 'https://nemweb.com.au/Reports/Current/PredispatchIS_Reports/');
   assert.equal(links.length, 3);
   assert.match(links[2], /PUBLIC_PREDISPATCHIS_202612021800_20261202173215\.zip$/);
+});
+
+test('parseNemwebIndex keeps only https links on nemweb.com.au', () => {
+  const html = [
+    '<a href="/Reports/Current/X/PUBLIC_A_1.zip">a</a>',
+    '<a href="PUBLIC_B_2.zip">b</a>',
+    '<a href="https://nemweb.com.au/Reports/Current/X/PUBLIC_C_3.zip">c</a>',
+    '<a href="http://nemweb.com.au/Reports/Current/X/PUBLIC_D_4.zip">d</a>',
+    '<a href="https://attacker.example/PUBLIC_E_5.zip">e</a>',
+    '<a href="//attacker.example/PUBLIC_F_6.zip">f</a>',
+    '<a href="https://nemweb.com.au.attacker.example/PUBLIC_G_7.zip">g</a>',
+    '<a href="http://10.0.0.1/PUBLIC_H_8.zip">h</a>',
+  ].join('');
+  assert.deepEqual(parseNemwebIndex(html, 'https://nemweb.com.au/Reports/Current/X/'), [
+    'https://nemweb.com.au/Reports/Current/X/PUBLIC_A_1.zip',
+    'https://nemweb.com.au/Reports/Current/X/PUBLIC_B_2.zip',
+    'https://nemweb.com.au/Reports/Current/X/PUBLIC_C_3.zip',
+  ]);
+});
+
+test('Open Electricity names that match Object.prototype keys count as other', () => {
+  const at = '2026-12-07T11:00:00+10:00';
+  const r = parseOeData({ data: [{ metric: 'power', results: [{ columns: { fueltech: 'constructor' }, data: [[at, 40]] }] }] }).get(Date.parse(at))!;
+  assert.deepEqual(r.mix, { other: 40 });
+  const f = parseOeFacilities({ data: [{ code: 'PROTO', name: 'Proto', location: { lat: -33, lng: 151 }, units: [{ code: 'P1', fueltech_id: 'toString', status_id: 'operating', dispatch_type: 'GENERATOR', capacity_registered: 10 }] }] });
+  assert.equal(f[0]?.fuel, 'other');
 });
 
 test('parsePredispatch joins prices and solution on period end, NSW1 only', () => {
