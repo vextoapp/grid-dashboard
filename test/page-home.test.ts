@@ -217,3 +217,23 @@ test('detail chart: shades the best window and starts at Now', () => {
 test('lineChart: no shade without the option', () => {
   assert.doesNotMatch(lineChart([{ label: 'x', values: [1, 2], unit: 'u' }], ['a', 'b']), /class="best"/);
 });
+
+test('detail chart: shades only the first appliance window, the one the ribbon brackets', () => {
+  const later = { appliance, best: { start: T0 + 3_600_000, end: T0 + 2 * 3_600_000, costC: 7, gKwh: 200, typical: false }, worst: null };
+  assert.doesNotMatch(detailCharts(view({ windows: [{ appliance, best: null, worst: null }, later] })), /class="best"/);
+});
+test('lineChart shade: one slot has width, and a shade to the last slot reaches the right edge', () => {
+  const s = [{ label: 'x', values: Array.from({ length: 48 }, (_, i) => i), unit: 'u' }];
+  const l = Array.from({ length: 48 }, () => 'a');
+  const w = (svg: string) => Number(/class="best" x="[\d.]+" y="\d+" width="([\d.]+)"/.exec(svg)?.[1]);
+  assert.ok(w(lineChart(s, l, { shade: { from: 5, to: 6, label: 'b' } })) > 0);
+  const end = lineChart(s, l, { shade: { from: 40, to: 48, label: 'b' } });
+  const m = /class="best" x="([\d.]+)" y="\d+" width="([\d.]+)"/.exec(end)!;
+  assert.equal(Math.round(Number(m[1]) + Number(m[2])), 952);
+});
+test('lineChart shade: a late shade anchors its label at the end', () => {
+  const s = [{ label: 'x', values: Array.from({ length: 48 }, (_, i) => i), unit: 'u' }];
+  const l = Array.from({ length: 48 }, () => 'a');
+  assert.match(lineChart(s, l, { shade: { from: 40, to: 44, label: 'b' } }), /text-anchor="end"/);
+  assert.doesNotMatch(lineChart(s, l, { shade: { from: 2, to: 6, label: 'b' } }), /text-anchor/);
+});

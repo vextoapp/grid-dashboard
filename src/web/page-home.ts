@@ -166,7 +166,7 @@ export function applianceCards(v: HomeView): string {
 // One chart at a time (price, renewable share or CO2) with a switch; without JS all three stack.
 export function detailCharts(v: HomeView): string {
   const labels = v.slots.map((s, i) => (i === 0 ? 'Now' : fmtTime(s.start)));
-  const best = v.windows.find((w) => w.best)?.best ?? null;
+  const best = v.windows[0]?.best ?? null;
   const from = best ? v.slots.findIndex((s) => s.start === best.start) : -1;
   const last = best ? v.slots.findIndex((s) => s.end === best.end) : -1;
   const opts = best && from >= 0 && last >= from ? { shade: { from, to: last + 1, label: `Best for your plan: ${fmtRange(best.start, best.end)}` } } : {};

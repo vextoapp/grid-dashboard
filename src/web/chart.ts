@@ -62,8 +62,11 @@ export function lineChart(series: { label: string; values: (number | null)[]; un
   const zero = lo < 0 ? `<line x1="${padL}" x2="${W - 8}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" class="zero" data-zero/>` : '';
   let shade = '';
   if (opts.shade) {
-    const x0 = x(opts.shade.from), x1 = x(Math.min(opts.shade.to, n) - 1);
-    shade = `<rect class="best" x="${x0.toFixed(1)}" y="${padT}" width="${Math.max(0, x1 - x0).toFixed(1)}" height="${H - padT - padB}"/><text class="best-label" x="${(x0 + 4).toFixed(1)}" y="${padT + 12}">${esc(opts.shade.label)}</text>`;
+    const x0 = x(opts.shade.from), x1 = Math.min(x(opts.shade.to), W - 8);
+    // A shade past the middle of the plot labels at its right end so the text stays inside the chart.
+    const late = x0 > padL + (W - padL - 8) / 2;
+    const lx = late ? x1 - 4 : x0 + 4;
+    shade = `<rect class="best" x="${x0.toFixed(1)}" y="${padT}" width="${Math.max(0, x1 - x0).toFixed(1)}" height="${H - padT - padB}"/><text class="best-label" x="${lx.toFixed(1)}" y="${padT + 12}"${late ? ' text-anchor="end"' : ''}>${esc(opts.shade.label)}</text>`;
   }
   const unit = series[0].unit;
   const labels = xLabels.flatMap((l, i) => (i % 6 === 0 ? [`<text x="${x(i).toFixed(1)}" y="${H - 4}" class="tick">${esc(l)}</text>`] : [])).join('');
