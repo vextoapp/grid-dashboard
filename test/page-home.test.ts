@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { renderHome, type HomeView } from '../src/web/page-home.ts';
+import { renderHome, planChip, type HomeView } from '../src/web/page-home.ts';
 import { ATTRIBUTION, REPO_URL, layout } from '../src/web/html.ts';
 import { lineChart } from '../src/web/chart.ts';
 import { readerPlan } from '../src/engine/defaults.ts';
@@ -146,4 +146,21 @@ test('"How we get this data" comes after "This year on the grid", before the foo
 test('layout: wide pages get the wide container, others do not', () => {
   assert.match(layout('x', '<main id="main"></main>', { wide: true }), /<div class="page wide">/);
   assert.match(layout('x', '<main id="main"></main>'), /<div class="page">/);
+});
+
+test('hero: verdict, answer sentence, closed plan chip holding the form, and the now card', () => {
+  const h = renderHome(view());
+  assert.match(h, /<div class="page wide">/);
+  assert.match(h, /<details class="plan-chip"><summary>Times for /);
+  assert.doesNotMatch(h, /<details class="plan-chip" open/);
+  assert.ok(h.indexOf('class="plan-chip"') < h.indexOf('<form class="picker"'));
+  assert.ok(h.indexOf('<form class="picker"') < h.indexOf('</details>'));
+  assert.match(h, /class="now-card"/);
+  assert.doesNotMatch(h, /<p class="live">/);
+});
+
+test('plan chip says "your rates" when the reader typed rates', () => {
+  assert.match(planChip(view({ custom: { rate: 30, fit: null } })), /Times for your rates, /);
+  assert.match(planChip(view({ custom: { rate: null, fit: 5 } })), /Times for your rates, /);
+  assert.doesNotMatch(planChip(view({ custom: { rate: null, fit: null } })), /your rates/);
 });

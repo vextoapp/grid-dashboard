@@ -127,6 +127,23 @@ footer.site-foot p + p a + a { margin-left: 1.25rem; }
 .verdict-good { color: var(--good); }
 .verdict-poor { color: var(--poor); }
 .live { max-width: 60ch; }
+.answer { margin: 0 0 1rem; font-size: 1.1rem; }
+
+/* Plan chip: a closed disclosure that looks like a button; the picker form opens beneath it. */
+.plan-chip { margin-top: 1rem; }
+.plan-chip summary {
+  display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.5rem; padding: 0.35rem 0.5rem 0.35rem 1rem;
+  font-size: 0.9rem; font-weight: 600; color: var(--ink); background: var(--card);
+  border: 1px solid var(--line); border-radius: 999px; cursor: pointer; list-style: none;
+}
+.plan-chip summary::-webkit-details-marker { display: none; }
+.plan-chip summary:hover { border-color: var(--muted); }
+.plan-chip .change { color: var(--paper); background: var(--ink); border-radius: 999px; padding: 0.2rem 0.7rem; font-size: 0.85rem; }
+.plan-chip[open] .change::after { content: ' \2191'; }
+.plan-chip .picker { margin-top: 0.75rem; }
+@media (min-width: 40rem) {
+  .plan-chip .picker { grid-template-columns: 1fr 1fr; }
+}
 
 .day { margin: 2rem 0 0; }
 .ribbon { width: 100%; height: auto; display: block; overflow: visible; }

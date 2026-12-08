@@ -11,6 +11,8 @@ import type { Appliance, Live, Plan, PlanType, Slot, Verdict, Window } from '../
 import type { Picture } from '../engine/picture.ts';
 import type { Station } from './map.ts';
 import { dataJourney, type Fresh } from './journey.ts';
+import { answerSentence } from './answer.ts';
+import { nowCard } from './now-card.ts';
 
 export type ApplianceAdvice = { appliance: Appliance; best: Window | null; worst: Window | null };
 export type HomeView = {
@@ -87,6 +89,12 @@ function planPicker(v: HomeView): string {
 </form>`;
 }
 
+export function planChip(v: HomeView): string {
+  const typed = v.custom?.rate != null || v.custom?.fit != null;
+  const plan = typed ? 'your rates' : PLAN_TYPES[v.type];
+  return `<details class="plan-chip"><summary>Times for ${esc(plan)}, ${esc(DISTRIBUTORS[v.distributor].label)} <span class="change">Change</span></summary>${planPicker(v)}</details>`;
+}
+
 export function heatingCard(plan: Plan, slot: Slot | undefined): string {
   if (!slot) return '';
   const rate = costC(plan, slot, 1) ?? plan.flatC;
@@ -103,20 +111,21 @@ export function heatingCard(plan: Plan, slot: Slot | undefined): string {
 }
 
 export function renderHome(v: HomeView): string {
-  const live = v.live;
-  const liveLine = live
-    ? `Right now the grid is ${Math.round(live.renewShare * 100)}% renewable at ${Math.round(live.gKwh)} g CO₂ per kWh${live.price !== null ? `, wholesale ${(live.price / 10).toFixed(1)}c/kWh` : ''}.`
-    : '';
+  const answer = answerSentence(v);
   const best = v.windows[0]?.best ?? null;
   const labels = v.slots.map((s) => fmtTime(s.start));
   const typicalCount = v.slots.filter((s) => s.typical).length;
   const body = `
 <main id="main">
-<header class="top">
-  <p class="where">Canberra and NSW grid, updated ${esc(fmtTime(v.generatedAt))}</p>
-  <h1 class="verdict verdict-${v.verdict}">${esc(verdictLine(v))}</h1>
-  ${liveLine ? `<p class="live">${esc(liveLine)}</p>` : ''}
-</header>
+<div class="hero">
+  <header class="top">
+    <p class="where">Canberra and NSW grid, updated ${esc(fmtTime(v.generatedAt))}</p>
+    <h1 class="verdict verdict-${v.verdict}">${esc(verdictLine(v))}</h1>
+    ${answer ? `<p class="answer">${esc(answer)}</p>` : ''}
+    ${planChip(v)}
+  </header>
+  ${nowCard(v.live, v.picture)}
+</div>
   <figure class="day">
     ${dayRibbon(v.slots, best, rankFor(v.plan))}
     <figcaption>Next 24 hours for your plan. Green is better, plum is worse; the yellow line is solar output.${typicalCount ? ` Faded cells use the typical pattern, not a forecast.` : ''}</figcaption>
@@ -125,7 +134,6 @@ export function renderHome(v: HomeView): string {
     <h2>When to run what</h2>
     <ul class="rows">${applianceRows(v)}</ul>
   </section>
-  ${planPicker(v)}
   ${powerCard(v)}
   <section class="details">
     <h2>The next 24 hours in detail</h2>
@@ -141,5 +149,6 @@ export function renderHome(v: HomeView): string {
     description: 'When to charge the car or run the dishwasher, washing machine or aircon on the Canberra and NSW grid.',
     canonical: 'https://grid.wattsweekly.com/',
     gridCurrent: true,
+    wide: true,
   });
 }
