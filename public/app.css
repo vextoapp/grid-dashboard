@@ -158,9 +158,9 @@ figcaption { font-size: 0.85rem; margin-top: 0.5rem; max-width: 70ch; }
 
 .shared { color: var(--muted); margin: 0 0 0.75rem; max-width: 70ch; }
 .cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.75rem; }
-/* From 64rem: six columns, with the heat card (it carries the cost comparison) two wide, so all five appliances sit in one row of similar height. */
+/* From 64rem, when the heat card is there (it carries the cost comparison): six columns with the heat card two wide, so five appliances sit in one row of similar height. Without it the auto-fill columns above apply. */
 @media (min-width: 64rem) {
-  .cards { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .cards:has(.heat) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .cards .card:has(.heat) { grid-column: span 2; }
 }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 1rem; min-width: 0; }
