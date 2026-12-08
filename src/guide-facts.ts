@@ -88,19 +88,17 @@ export function guideFacts(db: DatabaseSync, now: number): GuideFacts {
   // Interconnector flows are kept for only 2 days, so this is always a short window.
   const flows: GuideFacts['flows'] = { first: null, last: null, halfHours: 0, intoNsw: {} };
   const sums = new Map<string, { s: number; n: number }>();
-  const stamps = new Set<number>();
   const byTs = new Map<number, Flow[]>();
   for (const f of db.prepare(`SELECT ts, id, mw FROM flows_5m WHERE ts % ${HALF} = 0 ORDER BY ts`).iterate() as IterableIterator<Flow>) {
     (byTs.get(f.ts) ?? byTs.set(f.ts, []).get(f.ts)!).push(f);
   }
   for (const [ts, list] of byTs) {
-    stamps.add(ts);
+    grow(flows, ts);
     for (const { neighbour, mw } of intoNsw(list)) {
       const a = sums.get(neighbour) ?? sums.set(neighbour, { s: 0, n: 0 }).get(neighbour)!;
       a.s += mw; a.n++;
     }
   }
-  for (const ts of stamps) grow(flows, ts);
   for (const [k, a] of sums) flows.intoNsw[k] = a.s / a.n;
 
   return { asOf: now, windowDays: DAYS, coverage, summary: summarise(cells), usual, fuelShare, negative: { count: negCount, of: priced, hours }, curtailment, flows };
@@ -110,8 +108,8 @@ const dayYear = (ms: number) => `${fmtDay(ms)} ${localParts(ms).date.slice(0, 4)
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const run = (r: Run | null, unit: string) => (r ? `${runText(r)} (${Math.round(r.value)} ${unit})` : 'no clear run');
 
-function shapeLines(label: string, s: Summary['weekday']): string[] {
-  return [`${label}: cleanest ${run(s.cleanest, 'g/kWh')}; dirtiest ${run(s.dirtiest, 'g/kWh')}; cheapest ${run(s.cheapest, '$/MWh')}`];
+function shapeLine(label: string, s: Summary['weekday']): string {
+  return `${label}: cleanest ${run(s.cleanest, 'g/kWh')}; dirtiest ${run(s.dirtiest, 'g/kWh')}; cheapest ${run(s.cheapest, '$/MWh')}`;
 }
 
 function hourRuns(hours: number[]): string {
@@ -135,7 +133,7 @@ export function formatFacts(f: GuideFacts): string {
   L.push('Usual day (emissions in g CO2 per kWh, price in $/MWh)');
   if (f.summary) {
     const u = f.usual;
-    L.push(...shapeLines('Weekdays', f.summary.weekday), ...shapeLines('Weekends', f.summary.weekend));
+    L.push(shapeLine('Weekdays', f.summary.weekday), shapeLine('Weekends', f.summary.weekend));
     L.push(`Based on ${u.weekdayDays} weekdays and ${u.weekendDays} weekend days; fewest samples in any hour: ${u.weekdayMinSamples} (weekdays), ${u.weekendMinSamples} (weekends).`);
   }
   else L.push('Not enough data for a usual-day summary.');

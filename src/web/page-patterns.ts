@@ -47,7 +47,9 @@ export function patternSentences(s: Summary, days: number, asOf: number): string
   };
   const cents = (v: number) => {
     const n = Math.round(v / 10);
-    return n < 0 ? 'below zero' : n === 0 ? 'close to zero' : `about ${n} c/kWh`;
+    if (n < 0) return 'below zero';
+    if (n === 0) return 'close to zero';
+    return `about ${n} c/kWh`;
   };
   const cheap = [
     s.weekday.cheapest && `on weekdays from ${runText(s.weekday.cheapest)} (${cents(s.weekday.cheapest.value)})`,
