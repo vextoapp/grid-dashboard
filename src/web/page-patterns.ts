@@ -1,10 +1,10 @@
 // Patterns over the stored history: a weekday × hour heatmap of emissions, the greenest and cheapest hours,
 // and the honest answer to "is Canberra 100% renewable?".
-import { esc, layout } from './html.ts';
+import { ATTRIBUTION, esc, layout } from './html.ts';
 import { localParts } from '../time.ts';
 import { mixRgb } from './chart.ts';
 import { cheapestHour, greenestHour, type Cell } from '../patterns.ts';
-import { hourLabel } from './pattern-summary.ts';
+import { hourLabel, runText, summarise, type DayShape, type Summary } from './pattern-summary.ts';
 
 export { hourLabel };
 
@@ -30,8 +30,37 @@ function heatmap(cells: Cell[]): string {
   return `<svg class="heatmap" viewBox="0 0 ${left + 24 * cw} ${top + 7 * ch}" role="img" aria-label="Average grid emissions by weekday and hour">${hours}${rows}</svg>`;
 }
 
+const asOfDate = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', day: 'numeric', month: 'long', year: 'numeric' });
+
+// Lasting text: averages over `days` with an as-of date, never "right now". A missing run drops its clause.
+export function patternSentences(s: Summary, days: number, asOf: number): string {
+  const co2 = (v: number) => `${Math.round(v)} g CO₂/kWh`;
+  const grid = (d: DayShape, who: string) => {
+    const parts = [
+      d.cleanest && `cleanest from ${runText(d.cleanest)} (about ${co2(d.cleanest.value)})`,
+      d.dirtiest && `dirtiest from ${runText(d.dirtiest)} (about ${co2(d.dirtiest.value)})`,
+    ].filter(Boolean);
+    return parts.length ? `<p>${esc(`On ${who} the grid is usually ${parts.join(' and ')}.`)}</p>` : '';
+  };
+  const cents = (v: number) => `${Math.round(v / 10)} c/kWh`;
+  const cheap = [
+    s.weekday.cheapest && `on weekdays from ${runText(s.weekday.cheapest)} (about ${cents(s.weekday.cheapest.value)})`,
+    s.weekend.cheapest && `on weekends from ${runText(s.weekend.cheapest)} (about ${cents(s.weekend.cheapest.value)})`,
+  ].filter(Boolean);
+  const cheapP = cheap.length ? `<p>${esc(`Wholesale electricity is usually cheapest ${cheap.join(' and ')}, before network charges and retailer margins.`)}</p>` : '';
+  const appliance = s.weekday.cleanest
+    ? `<p>${esc(`Dishwasher, washing machine, dryer and EV charging: on weekdays the cleanest time to run them is usually ${runText(s.weekday.cleanest)}. On a time-of-use plan, `)}<a href="/">the live page</a>${esc(' shows your own cheapest hours.')}</p>`
+    : '';
+  return `<section>
+    <h2>When the grid is usually cleanest and cheapest</h2>
+    ${grid(s.weekday, 'weekdays')}${grid(s.weekend, 'weekends')}${cheapP}${appliance}
+    <p class="note">${esc(`Averaged over the last ${days} days, as of ${asOfDate.format(asOf)}. ${ATTRIBUTION}.`)}</p>
+  </section>`;
+}
+
 export function renderPatterns(cells: Cell[], days: number, now: number): string {
   const g = greenestHour(cells), p = cheapestHour(cells);
+  const sum = summarise(cells);
   const body = `
 <main id="main">
 <header class="top">
@@ -43,6 +72,7 @@ export function renderPatterns(cells: Cell[], days: number, now: number): string
     ${heatmap(cells)}
     <figcaption>Average emissions of NSW grid power by weekday and hour, Canberra time. Green is cleaner, plum is dirtier.</figcaption>
   </figure>
+  ${sum ? patternSentences(sum, days, now) : ''}
   <section>
     <h2>Is Canberra 100% renewable?</h2>
     <p>On paper, yes. The ACT buys renewable output equal to all the electricity it uses in a year, through long-term contracts with wind and solar farms. The power in your wires, though, is the NSW grid mix shown here, which still leans on coal in the evening and overnight. So timing still matters: what you run at midday really does draw on more solar.</p>

@@ -207,3 +207,9 @@ test('non-public hosts disallow everything and have no sitemap', () => {
 test('sitemap renders on an empty database', () => {
   assert.equal(get('grid.wattsweekly.com', '/sitemap.xml').status, 200); // ctx() is an empty :memory: db
 });
+
+test('/patterns on an empty database has no "usually cleanest" section', () => {
+  const r = get('grid.wattsweekly.com', '/patterns');
+  assert.equal(r.status, 200);
+  assert.doesNotMatch(String(r.body), /usually cleanest/);
+});
