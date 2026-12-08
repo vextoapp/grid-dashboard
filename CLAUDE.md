@@ -4,7 +4,7 @@ When to run big appliances (BYD charging, dishwasher, washing, reverse cycle) on
 Runs on the same Raspberry Pi 3B+ (1 GB RAM) as Vexto Pulse. Spec and plan: `docs/superpowers/`.
 
 ## Rules
-- Memory: web server under 70 MB RSS, collector under 100 MB. Vexto Pulse and cloudflared share the Pi.
+- Memory: web server under 40 MB private memory (`Pss_Anon` in `/proc/<pid>/smaps_rollup`), collector under 100 MB RSS. Vexto Pulse and cloudflared share the Pi. Don't judge the web server by RSS: about 55 MB of it is the Node binary, shared with the other Node services.
 - No runtime dependencies. Use the built-ins: `node:http`, `node:https`, `node:sqlite`, `node:zlib`, `node:test`.
 - Don't use `fetch()` in production code (about 50 MB more than `node:https`).
 - Production runs compiled JS from `dist/`. TypeScript must be erasable-only.

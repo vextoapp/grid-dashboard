@@ -10,7 +10,9 @@ User=pi
 WorkingDirectory=/home/pi/grid-dashboard
 EnvironmentFile=-/etc/grid-dashboard/env
 Environment=PORT=3001 HOST=127.0.0.1 GRID_ME=/etc/grid-dashboard/me.json
-ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning --max-semi-space-size=1 dist/server.js
+# --no-opt --no-maglev: skip V8's optimising compilers. Saves about 7 MB private memory on the Pi;
+# an uncached page build goes from about 200 to 260 ms, and pages are cached for a minute.
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning --max-semi-space-size=1 --no-opt --no-maglev dist/server.js
 Restart=always
 RestartSec=5
 MemoryMax=100M

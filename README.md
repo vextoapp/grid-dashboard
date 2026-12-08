@@ -212,8 +212,10 @@ from Cloudflare for up to 60 seconds, so a traffic spike barely reaches the Pi.
 host, no path), policy "Allow" with only your email address (one-time PIN). Check from a private window:
 `grid.vexto.app` asks you to log in; `grid.wattsweekly.com` doesn't.
 
-**Memory.** Measure on the Pi after a day of use: `ps -o rss= -C node` per service. The web server should stay under
-about 70 MB (it measured 79 MB on macOS, which reads higher than the Pi).
+**Memory.** Measure on the Pi after a day of use:
+`grep Pss_Anon /proc/$(systemctl show -p MainPID --value grid-web)/smaps_rollup`. That is the web server's own memory,
+and it should stay under 40 MB. RSS (`ps -o rss=`) reads about 80 MB, but most of that is the Node binary, which is
+shared with any other Node service on the Pi.
 
 #### Your private page and emails
 
@@ -257,8 +259,8 @@ The LED then no longer flashes for SD-card activity.
 
 These constraints are the point of the project. Most design choices come from them.
 
-- **Memory.** The Pi has 1 GB and shares it with other services. Target: web server under 70 MB resident memory,
-  collector under 100 MB. That is why there are no frameworks and no big downloads held in memory.
+- **Memory.** The Pi has 1 GB and shares it with other services. Target: web server under 40 MB of its own memory
+  (not counting the shared Node binary), collector under 100 MB. That is why there are no frameworks and no big downloads held in memory.
 - **No runtime dependencies.** Only Node's built-ins: `node:http`, `node:https`, `node:sqlite`, `node:zlib`,
   `node:test`. Less to install, less to patch, nothing to break on an old Pi.
 - **No `fetch()` in production code.** It costs about 50 MB more memory than `node:https`, which matters on this
