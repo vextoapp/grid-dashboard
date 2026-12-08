@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { renderHome, type HomeView } from '../src/web/page-home.ts';
-import { ATTRIBUTION, REPO_URL } from '../src/web/html.ts';
+import { ATTRIBUTION, REPO_URL, layout } from '../src/web/html.ts';
 import { lineChart } from '../src/web/chart.ts';
 import { readerPlan } from '../src/engine/defaults.ts';
 import type { Slot } from '../src/engine/types.ts';
@@ -141,4 +141,9 @@ test('"How we get this data" comes after "This year on the grid", before the foo
   const html = renderHome(view());
   const records = html.indexOf('This year on the grid'), journey = html.indexOf('How we get this data'), foot = html.indexOf('<footer');
   assert.ok(records > 0 && journey > records && foot > journey);
+});
+
+test('layout: wide pages get the wide container, others do not', () => {
+  assert.match(layout('x', '<main id="main"></main>', { wide: true }), /<div class="page wide">/);
+  assert.match(layout('x', '<main id="main"></main>'), /<div class="page">/);
 });

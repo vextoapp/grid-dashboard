@@ -64,6 +64,18 @@ body {
   font-variant-numeric: tabular-nums;
 }
 .page { max-width: 60rem; margin: 0 auto; padding: 2rem 1rem 3rem; }
+.page.wide { max-width: 72rem; }
+/* Wide pages: body text stays readable; SVG containers are not <p>, so they keep the full column. */
+.page.wide p { max-width: 70ch; }
+
+/* Two-column scaffolding for / and /me. One column below 64rem. */
+.hero, .split { display: grid; gap: 1.5rem; }
+@media (min-width: 64rem) {
+  .hero { grid-template-columns: 1.25fr 1fr; gap: 2.5rem; align-items: start; }
+  .split { grid-template-columns: 1fr 1fr; gap: 2.5rem; align-items: start; }
+  .split-facts { grid-template-columns: 20rem 1fr; }
+  .split-journey { grid-template-columns: 1.6fr 1fr; }
+}
 h1, h2, h3 { margin: 0; text-wrap: balance; }
 h2 { font: 600 1.4rem/1.25 'Playfair Display', Georgia, serif; margin: 2.5rem 0 0.75rem; }
 h3 { font-size: 1rem; font-weight: 600; }
