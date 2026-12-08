@@ -255,6 +255,20 @@ The LED then no longer flashes for SD-card activity.
 
 </details>
 
+## Search and AI visibility
+
+- `/` and `/patterns` have a search title and description, Open Graph and Twitter tags (image: `public/share.png`)
+  and one JSON-LD block: `WebApplication` on `/`, `Dataset` on `/patterns`.
+- `/robots.txt` on `grid.wattsweekly.com` allows everything and names `https://grid.wattsweekly.com/sitemap.xml`.
+  On any other host it disallows everything. `/sitemap.xml` is public-host only and lists `/` and `/patterns`.
+- Cloudflare may serve its own managed `robots.txt` in place of the app's. If it does, the sitemap is submitted
+  through Search Console instead.
+- `npm run guide-facts` prints the figures that guides quote. It reads `GRID_DB` (default `data/grid.db`) read-only.
+  Run it on the Pi; the database holds personal data and must not be copied off.
+- One-time Search Console setup: add a Domain property for `wattsweekly.com` with a DNS TXT record in Cloudflare,
+  then submit `https://grid.wattsweekly.com/sitemap.xml` and `https://wattsweekly.com/sitemap.xml`.
+- The test questions and monthly check are in [docs/seo-queries.md](docs/seo-queries.md).
+
 ## Project rules
 
 These constraints are the point of the project. Most design choices come from them.
