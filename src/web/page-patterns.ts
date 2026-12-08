@@ -42,14 +42,17 @@ export function patternSentences(s: Summary, days: number, asOf: number): string
     ].filter(Boolean);
     return parts.length ? `<p>${esc(`On ${who} the grid is usually ${parts.join(' and ')}.`)}</p>` : '';
   };
-  const cents = (v: number) => `${Math.round(v / 10)} c/kWh`;
+  const cents = (v: number) => {
+    const n = Math.round(v / 10);
+    return n < 0 ? 'below zero (wholesale prices often go negative at these times)' : n === 0 ? 'close to zero' : `about ${n} c/kWh`;
+  };
   const cheap = [
-    s.weekday.cheapest && `on weekdays from ${runText(s.weekday.cheapest)} (about ${cents(s.weekday.cheapest.value)})`,
-    s.weekend.cheapest && `on weekends from ${runText(s.weekend.cheapest)} (about ${cents(s.weekend.cheapest.value)})`,
+    s.weekday.cheapest && `on weekdays from ${runText(s.weekday.cheapest)} (${cents(s.weekday.cheapest.value)})`,
+    s.weekend.cheapest && `on weekends from ${runText(s.weekend.cheapest)} (${cents(s.weekend.cheapest.value)})`,
   ].filter(Boolean);
   const cheapP = cheap.length ? `<p>${esc(`Wholesale electricity is usually cheapest ${cheap.join(' and ')}, before network charges and retailer margins.`)}</p>` : '';
   const appliance = s.weekday.cleanest
-    ? `<p>${esc(`Dishwasher, washing machine, dryer and EV charging: on weekdays the cleanest time to run them is usually ${runText(s.weekday.cleanest)}. On a time-of-use plan, `)}<a href="/">the live page</a>${esc(' shows your own cheapest hours.')}</p>`
+    ? `<p>${esc(`Dishwasher, washing machine, dryer and EV charging: on weekdays the cleanest time to run them is usually between ${hourLabel(s.weekday.cleanest.from)} and ${hourLabel(s.weekday.cleanest.to % 24)}. On a time-of-use plan, `)}<a href="/">the live page</a>${esc(' shows your own cheapest hours.')}</p>`
     : '';
   return `<section>
     <h2>When the grid is usually cleanest and cheapest</h2>
