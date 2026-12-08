@@ -4,6 +4,18 @@ import { homesFor, type Picture } from '../engine/picture.ts';
 
 const BIG_MW = 100;
 
+function factName(s: Picture['sources'][number]): string {
+  switch (s.key) {
+    case 'solar':
+    case 'rooftop':
+      return 'solar';
+    case 'battery':
+      return 'big batteries';
+    default:
+      return s.label.toLowerCase();
+  }
+}
+
 export function powerFacts(p: Picture): { big: string; line: string }[] {
   const out: { big: string; line: string }[] = [];
   const total = p.sources.reduce((a, s) => a + s.mw, 0);
@@ -11,7 +23,7 @@ export function powerFacts(p: Picture): { big: string; line: string }[] {
   const cands = new Map<string, number>();
   for (const s of p.sources) {
     if (s.key === 'import' || s.key === 'other') continue;
-    const name = s.key === 'solar' || s.key === 'rooftop' ? 'solar' : s.key === 'battery' ? 'big batteries' : s.label.toLowerCase();
+    const name = factName(s);
     cands.set(name, (cands.get(name) ?? 0) + s.mw);
   }
   let top: [string, number] | null = null;
