@@ -1,6 +1,7 @@
 // Patterns over the stored history: a weekday × hour heatmap of emissions, the greenest and cheapest hours,
 // and the honest answer to "is Canberra 100% renewable?".
 import { esc, layout } from './html.ts';
+import { localParts } from '../time.ts';
 import { mixRgb } from './chart.ts';
 import { cheapestHour, greenestHour, type Cell } from '../patterns.ts';
 
@@ -27,7 +28,7 @@ function heatmap(cells: Cell[]): string {
   return `<svg class="heatmap" viewBox="0 0 ${left + 24 * cw} ${top + 7 * ch}" role="img" aria-label="Average grid emissions by weekday and hour">${hours}${rows}</svg>`;
 }
 
-export function renderPatterns(cells: Cell[], days: number): string {
+export function renderPatterns(cells: Cell[], days: number, now: number): string {
   const g = greenestHour(cells), p = cheapestHour(cells);
   const body = `
 <main id="main">
@@ -45,8 +46,25 @@ export function renderPatterns(cells: Cell[], days: number): string {
     <p>On paper, yes. The ACT buys renewable output equal to all the electricity it uses in a year, through long-term contracts with wind and solar farms. The power in your wires, though, is the NSW grid mix shown here, which still leans on coal in the evening and overnight. So timing still matters: what you run at midday really does draw on more solar.</p>
   </section>
 </main>`;
-  return layout('Grid patterns', body, {
-    description: 'When the Canberra and NSW grid is greenest and cheapest, by weekday and hour.',
-    canonical: 'https://grid.wattsweekly.com/patterns',
+  const title = 'When is NSW and Canberra electricity cheapest and greenest? | Watts Weekly';
+  const description = `The greenest and cheapest hours on the NSW and Canberra grid, averaged over the last ${days} days by weekday and hour.`;
+  const canonical = 'https://grid.wattsweekly.com/patterns';
+  return layout(title, body, {
+    description,
+    canonical,
+    social: true,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'Dataset',
+      name: 'NSW and Canberra grid emissions and wholesale price by weekday and hour',
+      description,
+      url: canonical,
+      license: 'https://creativecommons.org/licenses/by-nc/4.0/',
+      creator: { '@type': 'Organization', name: 'Watts Weekly', url: 'https://wattsweekly.com' },
+      isBasedOn: ['https://openelectricity.org.au', 'https://aemo.com.au'],
+      spatialCoverage: 'New South Wales and the Australian Capital Territory',
+      temporalCoverage: `${localParts(now - days * 86_400_000).date}/${localParts(now).date}`,
+      inLanguage: 'en-AU',
+    },
   });
 }

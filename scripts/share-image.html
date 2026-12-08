@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- Source for public/share.png (1200x630). Render with:
+chrome-headless-shell --screenshot=public/share.png --window-size=1200,630 --hide-scrollbars file://$PWD/scripts/share-image.html -->
+<meta charset="utf-8">
+<style>
+@font-face { font-family: 'Inter'; font-weight: 400; src: url(../public/fonts/inter-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 600; src: url(../public/fonts/inter-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Playfair Display'; font-weight: 600; src: url(../public/fonts/playfair-display-latin-600-normal.woff2) format('woff2'); }
+html, body { margin: 0; width: 1200px; height: 630px; }
+body { background: #09162a; color: #f3f2ee; font-family: 'Inter', sans-serif; box-sizing: border-box; padding: 72px 80px; display: flex; flex-direction: column; justify-content: space-between; border-top: 12px solid #f5a623; }
+.brand { font-family: 'Playfair Display', serif; font-weight: 600; font-size: 40px; }
+.brand em { color: #f5a623; font-style: italic; }
+h1 { font-family: 'Playfair Display', serif; font-weight: 600; font-size: 84px; line-height: 1.1; margin: 0 0 28px; }
+p { margin: 0; }
+.sub { font-size: 30px; color: #aab3c2; }
+.foot { display: flex; justify-content: space-between; font-size: 24px; color: #aab3c2; }
+.foot strong { color: #f5a623; font-weight: 600; }
+</style>
+<div class="brand">Watts <em>Weekly</em></div>
+<div>
+  <h1>When to run appliances in Canberra and NSW</h1>
+  <p class="sub">Live grid, cheapest and greenest times, updated every 5 minutes</p>
+</div>
+<div class="foot"><strong>grid.wattsweekly.com</strong><span>Data: Open Electricity (CC BY-NC 4.0), AEMO, Open-Meteo</span></div>

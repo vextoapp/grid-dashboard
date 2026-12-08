@@ -38,7 +38,7 @@ function publicRoute(req: Req, ctx: Ctx): Res | null {
   if (path === '/embed') return html(renderEmbed(publicView(req.url, ctx)));
   if (path === '/patterns') {
     if (!patternsCache || ctx.now - patternsCache.at > 3_600_000) {
-      patternsCache = { at: ctx.now, html: renderPatterns(hourlyPattern(ctx.db, ctx.now, 90), 90) };
+      patternsCache = { at: ctx.now, html: renderPatterns(hourlyPattern(ctx.db, ctx.now, 90), 90, ctx.now) };
     }
     return html(patternsCache.html);
   }

@@ -189,10 +189,27 @@ export function renderHome(v: HomeView): string {
   ${recordsStrip(v.records)}
   ${dataJourney(v.fresh, v.generatedAt)}
 </main>`;
-  return layout('Grid right now', body, {
-    description: 'When to charge the car or run the dishwasher, washing machine or aircon on the Canberra and NSW grid.',
-    canonical: 'https://grid.wattsweekly.com/',
+  const title = 'When to run appliances in Canberra and NSW: live grid | Watts Weekly';
+  const description = 'The cheapest and greenest times to charge your EV, run the dishwasher, washing machine or aircon in Canberra and NSW. Updated every 5 minutes.';
+  const canonical = 'https://grid.wattsweekly.com/';
+  return layout(title, body, {
+    description,
+    canonical,
     gridCurrent: true,
     wide: true,
+    social: true,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: 'Watts Weekly grid',
+      description,
+      url: canonical,
+      applicationCategory: 'UtilitiesApplication',
+      operatingSystem: 'Any',
+      offers: { '@type': 'Offer', price: 0, priceCurrency: 'AUD' },
+      areaServed: [{ '@type': 'State', name: 'New South Wales' }, { '@type': 'State', name: 'Australian Capital Territory' }],
+      publisher: { '@type': 'Organization', name: 'Watts Weekly', url: 'https://wattsweekly.com' },
+      inLanguage: 'en-AU',
+    },
   });
 }
