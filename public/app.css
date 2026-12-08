@@ -353,3 +353,16 @@ body.embed { padding: 0.75rem 1rem; }
   color: var(--paper); background: var(--good); border: 0; border-radius: 4px; cursor: pointer;
 }
 .charge button:hover { filter: brightness(0.9); }
+
+/* "The grid right now" card: fills the right-hand column from 64rem, full width on phones */
+.now-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; }
+.now-card h2 { margin: 0 0 0.25rem; font-size: 1rem; }
+.now-big { margin: 0 0 0.75rem; font-size: 2.25rem; line-height: 1.1; }
+.mixbar { display: block; width: 100%; height: 0.9rem; border-radius: 4px; overflow: hidden; }
+.mixbar rect { fill: currentColor; stroke: var(--card); stroke-width: 0.3; vector-effect: non-scaling-stroke; }
+.mix-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0.75rem 0 0; padding: 0; font-size: 0.85rem; }
+.mix-legend li { display: inline-flex; align-items: center; gap: 0.4rem; }
+.now-stats { display: grid; gap: 0.5rem; margin: 1rem 0 0; }
+.now-stats div { display: flex; justify-content: space-between; gap: 1rem; border-top: 1px solid var(--line); padding-top: 0.5rem; }
+.now-stats dt { color: var(--muted); }
+.now-stats dd { margin: 0; font-weight: 600; }
