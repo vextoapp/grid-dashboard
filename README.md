@@ -42,7 +42,8 @@ hardware: no frameworks, no runtime dependencies, one 1 GB Raspberry Pi.
 - **How we get this data.** An interactive five-step explanation, from the grid to the page.
 
 <p align="center">
-  <img src="docs/images/flow-map-switch.gif" alt="Switching between the flow view and the map of NSW power stations" width="70%">
+  <img src="docs/images/grid-flow.png" alt="How it flows: coal, solar, wind, hydro, batteries and imports flowing into NSW homes and businesses, with switched-off solar and wind shown dashed" width="49%">
+  <img src="docs/images/grid-map.png" alt="Where it's made: a map of NSW with its power stations sized by output, arrows for power bought from Queensland and Victoria, and rooftop solar around Sydney" width="49%">
 </p>
 <p align="center">
   <img src="docs/images/grid-phone.png" alt="The page on a phone" width="30%">
