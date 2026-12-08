@@ -47,3 +47,8 @@ test('no live: picture share and demand, no CO₂ or wholesale', () => {
 test('no live and no picture: no card', () => {
   assert.equal(nowCard(null, null), '');
 });
+test('no stats at all: no empty definition list', () => {
+  const h = nowCard(null, { ...PIC, sinks: [] });
+  assert.match(h, /30% renewable/);
+  assert.doesNotMatch(h, /<dl/);
+});

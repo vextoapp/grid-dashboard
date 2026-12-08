@@ -278,11 +278,12 @@ test('me: hero with solar and today lines and the now card, cards, power; no chi
 
 const NO_STYLE = /\sstyle=/;
 test('home keeps every piece of information', () => {
-  const h = renderHome(view());
+  const heat = { ...appliance, id: 'heat', label: 'Heating', kind: 'climate' as const };
+  const h = renderHome(view({ windows: [view().windows[0], { appliance: heat, best: view().windows[0].best, worst: null }] }));
   for (const s of [
     'id="main"', ATTRIBUTION, 'updated', 'class="verdict', '% renewable', 'g/kWh', 'c/kWh', // verdict and live numbers
     'class="day"', 'Next 24 hours for your plan', // ribbon and caption
-    'Dishwasher', 'Set the delay start', // advice
+    'Dishwasher', 'Set the delay start', 'An hour of the same 2 kW', // advice
     '<form class="picker"', 'name="plan"', 'name="dist"', 'name="rate"', 'name="fit"', // plan form
     'id="power-summary"', 'id="power-flow"', 'id="power-map"', 'class="chips"', '1 MW (megawatt)', // power
     'Cost for your plan', 'Renewable share', 'Emissions', // the three series

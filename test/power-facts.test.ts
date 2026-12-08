@@ -64,3 +64,8 @@ test('power section: summary stays for screen readers, facts sit beside the card
   assert.match(h, /<p id="power-summary" class="visually-hidden">/);
   assert.ok(h.indexOf('class="facts"') < h.indexOf('class="power-card"'));
 });
+test('power section: no facts means no empty column', () => {
+  const h = renderHome(view({ picture: { ...PIC, sources: [{ key: 'coal', label: 'Coal', mw: 0 }], sinks: [{ key: 'homes', label: 'Homes', mw: 0 }] } }));
+  assert.match(h, /class="power-card"/);
+  assert.doesNotMatch(h, /class="facts"|split-facts/);
+});

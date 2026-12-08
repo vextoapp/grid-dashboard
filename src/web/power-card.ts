@@ -36,12 +36,14 @@ export function powerCard(v: HomeView): string {
   const title = 'Where your power comes from';
   if (!p) return `<section id="power"><h2>${title}</h2><p>Live data is catching up — check back in a few minutes.</p></section>`;
   const asOf = p.stale ? ` <span class="as-of">as of ${esc(fmtTime(p.ts + 5 * 60_000))}</span>` : '';
+  const facts = powerFacts(p);
+  const factList = facts.map((x) => `<li><strong>${esc(x.big)}</strong> <span>${esc(x.line)}</span></li>`).join('');
+  const open = facts.length ? `<div class="split split-facts">\n  <ul class="facts">${factList}</ul>\n  ` : '';
+  const close = facts.length ? '\n  </div>' : '';
   return `<section id="power">
   <h2>${title}${asOf}</h2>
   <p id="power-summary" class="visually-hidden">${esc(summarySentence(p))}</p>
-  <div class="split split-facts">
-  <ul class="facts">${powerFacts(p).map((x) => `<li><strong>${esc(x.big)}</strong> <span>${esc(x.line)}</span></li>`).join('')}</ul>
-  <div class="power-card">
+  ${open}<div class="power-card">
     <div class="switch" role="group" aria-label="Choose a view">
       <button type="button" aria-pressed="true" aria-controls="power-flow">How it flows</button>
       <button type="button" aria-pressed="false" aria-controls="power-map">Where it’s made</button>
@@ -57,7 +59,6 @@ export function powerCard(v: HomeView): string {
     </div>
     ${chips(p)}
     <p class="note">1 MW (megawatt) is enough for ${homesFor(1)}.</p>
-  </div>
-  </div>
+  </div>${close}
 </section>`;
 }

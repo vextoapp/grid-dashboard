@@ -35,7 +35,7 @@ export function nowCard(live: Live | null, p: Picture | null): string {
   return `<aside class="now-card" aria-labelledby="now-h"><h2 id="now-h">The grid right now</h2>
 <p class="now-big"><strong>${Math.round(share * 100)}% renewable</strong></p>
 ${bar}${legend}
-<dl class="now-stats">${stats.join('')}</dl>
+${stats.length ? `<dl class="now-stats">${stats.join('')}</dl>` : ''}
 ${p ? '<p><a href="#power">See where it comes from</a></p>' : ''}
 </aside>`;
 }

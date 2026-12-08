@@ -87,7 +87,7 @@ export function heatExtras(plan: Plan, slot: Slot | undefined): string {
   if (!slot) return '';
   const rate = costC(plan, slot, 1) ?? plan.flatC;
   const perHour = (kwElec: number) => dollars(kwElec * rate);
-  return `<p>For the same 2 kW of warmth at today's rate (${esc(cents(rate))}):</p>
+  return `<p>An hour of the same 2 kW of warmth at the current rate (${esc(cents(rate))}):</p>
   <dl class="heat">
     <div><dt>Reverse cycle</dt><dd>${perHour(2 / 3.5)}</dd></div>
     <div><dt>Oil heater</dt><dd>${perHour(2)}</dd></div>

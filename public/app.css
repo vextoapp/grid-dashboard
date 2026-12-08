@@ -201,7 +201,7 @@ figcaption { font-size: 0.85rem; margin-top: 0.5rem; max-width: 70ch; }
 .chart .line-0 { stroke: var(--good); }
 .details .chart { max-width: none; }
 .chart .best { fill: var(--good); opacity: 0.12; }
-.best-label { font-size: 12px; fill: var(--muted); }
+.best-label { font-size: 12px; fill: var(--muted); paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
 .chart .zero { stroke: var(--muted); stroke-dasharray: 4 4; }
 
 /* Fuel colour as currentColor, shared by the flow, map and chips */
@@ -370,6 +370,7 @@ details[open] > summary .step-icon { color: var(--card); background: var(--ink);
   /* The detail charts are 960 units wide, so 12-unit text is about 5 px on a phone. 22 units fits the axis padding and the eight time labels. */
   .details .chart .tick, .details .chart .unit, .details .chart .best-label { font-size: 22px; }
   .power-card { padding: 0.75rem; }
+  .switch button { padding-inline: 0.5rem; }
 }
 
 .heatmap { width: 100%; height: auto; display: block; }
