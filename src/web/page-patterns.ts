@@ -55,7 +55,8 @@ export function patternSentences(s: Summary, days: number, asOf: number): string
     s.weekday.cheapest && `on weekdays from ${runText(s.weekday.cheapest)} (${cents(s.weekday.cheapest.value)})`,
     s.weekend.cheapest && `on weekends from ${runText(s.weekend.cheapest)} (${cents(s.weekend.cheapest.value)})`,
   ].filter(Boolean);
-  const goesNegative = (s.weekday.cheapest?.value ?? 0) < 0 || (s.weekend.cheapest?.value ?? 0) < 0;
+  // Same rounding as cents(), so "close to zero" is never followed by "often go negative".
+  const goesNegative = [s.weekday.cheapest, s.weekend.cheapest].some((r) => r && Math.round(r.value / 10) < 0);
   const cheapP = cheap.length
     ? `<p>${esc(nb(`Wholesale electricity is usually cheapest ${cheap.join(' and ')}, before network charges and retailer margins.${goesNegative ? ' Wholesale prices often go negative at these times.' : ''}`))}</p>`
     : '';
@@ -96,7 +97,7 @@ export function renderPatterns(cells: Cell[], days: number, now: number): string
     description,
     canonical,
     social: true,
-    jsonLd: {
+    jsonLd: cells.length === 0 ? undefined : {
       '@context': 'https://schema.org',
       '@type': 'Dataset',
       name: 'NSW and Canberra grid emissions and wholesale price by weekday and hour',

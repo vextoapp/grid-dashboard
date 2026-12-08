@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { patternSentences } from '../src/web/page-patterns.ts';
+import { patternSentences, renderPatterns } from '../src/web/page-patterns.ts';
 import { ATTRIBUTION } from '../src/web/html.ts';
 import type { Summary } from '../src/web/pattern-summary.ts';
 
@@ -56,4 +56,19 @@ test('numbers stay with their units and clock times', () => {
   assert.ok(h.includes('about\u00A03\u00A0c/kWh') || h.includes('3\u00A0c/kWh'));
   assert.ok(h.includes('11\u00A0am to 3\u00A0pm'));
   assert.doesNotMatch(h, /\d (am|pm|g CO₂|c\/kWh)/);
+});
+test('a slightly negative average that rounds to zero does not claim prices go negative', () => {
+  const h = withCheap(-3);
+  assert.match(h, /close to zero/);
+  assert.doesNotMatch(h, /often go negative/);
+});
+test('/patterns publishes no Dataset when there is no history', () => {
+  assert.doesNotMatch(renderPatterns([], 90, asOf), /application\/ld\+json/);
+});
+test('/patterns with history publishes a Dataset with the licence and coverage', () => {
+  const h = renderPatterns([{ weekday: 1, hour: 12, gKwh: 300, price: 40, n: 5 }], 90, Date.UTC(2026, 11, 2, 2));
+  const ld = JSON.parse(h.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)![1]);
+  assert.equal(ld['@type'], 'Dataset');
+  assert.equal(ld.license, 'https://creativecommons.org/licenses/by-nc/4.0/');
+  assert.equal(ld.temporalCoverage, '2026-09-03/2026-12-02');
 });

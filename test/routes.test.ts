@@ -158,13 +158,10 @@ test('home has a search title, link previews and WebApplication JSON-LD', () => 
   assert.equal(ld.applicationCategory, 'UtilitiesApplication');
 });
 
-test('patterns has its own title and Dataset JSON-LD with the licence', () => {
+test('patterns has its own title, and no Dataset JSON-LD before there is history', () => {
   const h = String(get('grid.wattsweekly.com', '/patterns').body);
   assert.match(h, /<title>When is NSW and Canberra electricity cheapest and greenest\? \| Watts Weekly<\/title>/);
-  const ld = JSON.parse(h.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)![1]);
-  assert.equal(ld['@type'], 'Dataset');
-  assert.equal(ld.license, 'https://creativecommons.org/licenses/by-nc/4.0/');
-  assert.equal(ld.temporalCoverage, '2026-09-03/2026-12-02');
+  assert.doesNotMatch(h, /application\/ld\+json/);
 });
 
 test('embed and private pages get no link previews or JSON-LD', () => {
