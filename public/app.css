@@ -266,6 +266,11 @@ figcaption { font-size: 0.85rem; margin-top: 0.5rem; max-width: 70ch; }
 /* The card. Without JS both views show, one under the other; grid.js adds .js and the switch takes over. */
 #power .as-of { font: 400 0.9rem Inter, system-ui, sans-serif; color: var(--muted); white-space: nowrap; }
 #power-summary { max-width: 65ch; }
+.facts { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 1.1rem; }
+.facts li { display: block; }
+.facts strong { display: block; font-family: 'Playfair Display', Georgia, serif; font-size: 2rem; font-weight: 600; line-height: 1.1; overflow-wrap: anywhere; }
+.facts span { display: block; margin-top: 0.15rem; font-size: 0.95rem; color: var(--muted); max-width: 30ch; }
+.split-facts .power-card { margin-top: 1rem; }
 /* position + overflow: the visually-hidden flow table keeps its full table width and would widen the page on phones. */
 .power-card { position: relative; overflow: clip; margin-top: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
 .switch { display: none; }

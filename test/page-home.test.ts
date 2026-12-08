@@ -105,7 +105,7 @@ test('renders the footer with attribution, open source note and repo link', () =
 test('home shows the power card with summary, switch and both views', () => {
   const html = renderHome(view());
   assert.match(html, /<section id="power"[^>]*>\s*<h2[^>]*>Where your power comes from/);
-  assert.match(html, /<p id="power-summary">Right now coal makes 62% of NSW&#39;s power and solar \(big farms and rooftops\) 31%\./);
+  assert.match(html, /<p id="power-summary" class="visually-hidden">Right now coal makes 62% of NSW&#39;s power and solar \(big farms and rooftops\) 31%\./);
   assert.match(html, /<button type="button" aria-pressed="true"[^>]*>How it flows<\/button>/);
   assert.match(html, /<button type="button" aria-pressed="false"[^>]*>Where it’s made<\/button>/);
   assert.match(html, /<svg class="flow"/);

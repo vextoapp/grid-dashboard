@@ -7,6 +7,7 @@ import { mapSvg } from './map.ts';
 import { homesFor, summarySentence, type Picture } from '../engine/picture.ts';
 import type { HomeView } from './page-home.ts';
 import { fmtTime } from '../time.ts';
+import { powerFacts } from './power-facts.ts';
 
 const DEMAND: Record<NonNullable<Picture['demandNote']>, string> = { high: 'demand above normal', low: 'demand below normal', normal: 'demand normal' };
 
@@ -37,7 +38,9 @@ export function powerCard(v: HomeView): string {
   const asOf = p.stale ? ` <span class="as-of">as of ${esc(fmtTime(p.ts + 5 * 60_000))}</span>` : '';
   return `<section id="power">
   <h2>${title}${asOf}</h2>
-  <p id="power-summary">${esc(summarySentence(p))}</p>
+  <p id="power-summary" class="visually-hidden">${esc(summarySentence(p))}</p>
+  <div class="split split-facts">
+  <ul class="facts">${powerFacts(p).map((x) => `<li><strong>${esc(x.big)}</strong> <span>${esc(x.line)}</span></li>`).join('')}</ul>
   <div class="power-card">
     <div class="switch" role="group" aria-label="Choose a view">
       <button type="button" aria-pressed="true" aria-controls="power-flow">How it flows</button>
@@ -54,6 +57,7 @@ export function powerCard(v: HomeView): string {
     </div>
     ${chips(p)}
     <p class="note">1 MW (megawatt) is enough for ${homesFor(1)}.</p>
+  </div>
   </div>
 </section>`;
 }
