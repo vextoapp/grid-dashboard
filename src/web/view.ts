@@ -11,6 +11,8 @@ import type { Fresh } from './journey.ts';
 import type { Appliance, Plan, PlanType } from '../engine/types.ts';
 import type { HomeView } from './page-home.ts';
 import type { Custom } from './params.ts';
+import { hourlyPattern, type Cell } from '../patterns.ts';
+import { summarise, typicalLine } from './pattern-summary.ts';
 
 // The year's records change slowly and cost a pass over a year of rows, so one entry is kept for an hour (not per plan).
 let recordsCache: { db: DatabaseSync; at: number; v: Records } | null = null;
@@ -18,6 +20,15 @@ export function cachedRecords(db: DatabaseSync, now: number): Records {
   if (recordsCache && recordsCache.db === db && now - recordsCache.at < 3_600_000 && now >= recordsCache.at) return recordsCache.v;
   const v = yearRecords(db, now);
   recordsCache = { db, at: now, v };
+  return v;
+}
+
+// The 90-day hour-by-hour pattern costs a pass over 90 days of rows, so one entry is kept for an hour; / and /patterns share it.
+let patternsCache: { db: DatabaseSync; at: number; v: Cell[] } | null = null;
+export function cachedPatterns(db: DatabaseSync, now: number): Cell[] {
+  if (patternsCache && patternsCache.db === db && now - patternsCache.at < 3_600_000 && now >= patternsCache.at) return patternsCache.v;
+  const v = hourlyPattern(db, now, 90);
+  patternsCache = { db, at: now, v };
   return v;
 }
 
@@ -29,6 +40,7 @@ export function freshness(db: DatabaseSync): Fresh {
 export function buildView(db: DatabaseSync, now: number, plan: Plan, type: PlanType, distributor: Distributor, appliances: Appliance[] = APPLIANCES, custom?: Custom): HomeView {
   const slots = buildSlots(db, now, plan);
   const live = liveNow(db, now);
+  const summary = summarise(cachedPatterns(db, now));
   return {
     live,
     lastTs: live?.ts ?? newestGridTs(db),
@@ -44,6 +56,7 @@ export function buildView(db: DatabaseSync, now: number, plan: Plan, type: PlanT
     stations: stationsFor(db, now),
     records: cachedRecords(db, now),
     fresh: freshness(db),
+    typical: summary ? typicalLine(summary, 90) : null,
   };
 }
 

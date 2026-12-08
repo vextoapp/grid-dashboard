@@ -30,6 +30,7 @@ export type HomeView = {
   stations: Station[];
   records: Records;
   fresh: Fresh; // when each public source last fetched successfully
+  typical: string | null; // the usual cleanest and dirtiest hours over the last 90 days; null until there is enough history
 };
 
 const cents = (c: number | null) => (c === null ? '' : `${c.toFixed(1)}c/kWh`);
@@ -175,6 +176,7 @@ export function renderHome(v: HomeView): string {
     <p class="where">Canberra and NSW grid, updated ${esc(fmtTime(v.generatedAt))}</p>
     <h1 class="verdict verdict-${v.verdict}">${esc(verdictLine(v))}</h1>
     ${answer ? `<p class="answer">${esc(answer)}</p>` : ''}
+    ${v.typical ? `<p class="typical">${esc(v.typical)} <a href="/patterns">See the patterns</a></p>` : ''}
     ${planChip(v)}
   </header>
   ${nowCard(v.live, v.picture)}

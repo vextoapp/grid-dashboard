@@ -3,13 +3,12 @@
 // Any other host (localhost) is treated as private, for development.
 import type { DatabaseSync } from 'node:sqlite';
 import { readPlanParams } from './params.ts';
-import { buildView, ViewCache } from './view.ts';
+import { buildView, cachedPatterns, ViewCache } from './view.ts';
 import { renderHome, type HomeView } from './page-home.ts';
 import { renderEmbed } from './page-embed.ts';
 import { renderPatterns } from './page-patterns.ts';
 import { nowJson } from './api.ts';
 import { buildIcs } from './ics.ts';
-import { hourlyPattern } from '../patterns.ts';
 import { newestGridTs } from '../store.ts';
 import { localParts } from '../time.ts';
 import type { Me } from '../engine/types.ts';
@@ -53,7 +52,7 @@ function publicRoute(req: Req, ctx: Ctx): Res | null {
   if (path === '/embed') return html(renderEmbed(publicView(req.url, ctx)));
   if (path === '/patterns') {
     if (!patternsCache || ctx.now - patternsCache.at > 3_600_000) {
-      patternsCache = { at: ctx.now, html: renderPatterns(hourlyPattern(ctx.db, ctx.now, 90), 90, ctx.now) };
+      patternsCache = { at: ctx.now, html: renderPatterns(cachedPatterns(ctx.db, ctx.now), 90, ctx.now) };
     }
     return html(patternsCache.html);
   }
