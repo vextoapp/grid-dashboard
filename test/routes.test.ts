@@ -182,3 +182,28 @@ test('JSON-LD cannot close its script block early', () => {
   assert.doesNotMatch(block.slice(1, -9), /</);
   assert.match(h, /\\u003c\/script>\\u003cb>/);
 });
+
+test('public sitemap lists / and /patterns only', () => {
+  const r = get('grid.wattsweekly.com', '/sitemap.xml');
+  assert.equal(r.status, 200);
+  assert.match(r.headers['content-type'], /^application\/xml/);
+  const locs = [...String(r.body).matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
+  assert.deepEqual(locs, ['https://grid.wattsweekly.com/', 'https://grid.wattsweekly.com/patterns']);
+});
+
+test('public robots allows crawling and names the sitemap', () => {
+  const b = String(get('grid.wattsweekly.com', '/robots.txt').body);
+  assert.match(b, /^User-agent: \*\nAllow: \/\n/m);
+  assert.match(b, /Sitemap: https:\/\/grid\.wattsweekly\.com\/sitemap\.xml/);
+});
+
+test('non-public hosts disallow everything and have no sitemap', () => {
+  for (const host of ['grid.vexto.app', 'localhost']) {
+    assert.match(String(get(host, '/robots.txt').body), /User-agent: \*\nDisallow: \//);
+    assert.equal(get(host, '/sitemap.xml').status, 404);
+  }
+});
+
+test('sitemap renders on an empty database', () => {
+  assert.equal(get('grid.wattsweekly.com', '/sitemap.xml').status, 200); // ctx() is an empty :memory: db
+});
