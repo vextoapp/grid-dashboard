@@ -168,6 +168,18 @@ figcaption { font-size: 0.85rem; margin-top: 0.5rem; max-width: 70ch; }
 .row .avoid { color: var(--poor); font-size: 0.9rem; }
 .row .detail { font-size: 0.9rem; }
 
+.shared { color: var(--muted); margin: 0 0 0.75rem; max-width: 70ch; }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.75rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 1rem; min-width: 0; }
+.card h3 { margin: 0 0 0.25rem; }
+.card .lead { font-family: 'Playfair Display', Georgia, serif; font-weight: 600; font-size: clamp(1.5rem, 5vw, 2rem); line-height: 1.1; margin: 0 0 0.35rem; overflow-wrap: anywhere; }
+.card .rest { margin: 0; }
+.card .detail, .card .avoid { font-size: 0.9rem; margin: 0.35rem 0 0; }
+.card .avoid { color: var(--poor); }
+.card .heat { margin: 0.75rem 0 0.5rem; gap: 0.5rem 1.5rem; }
+.card .heat dd { font-size: 1.25rem; }
+.card .note { font-size: 0.85rem; margin: 0.35rem 0 0; }
+
 .picker {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
@@ -278,9 +290,9 @@ figcaption { font-size: 0.85rem; margin-top: 0.5rem; max-width: 70ch; }
   overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
 
-.heating dl { display: flex; flex-wrap: wrap; gap: 0.5rem 2.5rem; margin: 0.75rem 0; }
-.heating dt { color: var(--muted); font-size: 0.9rem; }
-.heating dd { margin: 0; font-size: 1.6rem; font-weight: 600; }
+.heating dl, .heat { display: flex; flex-wrap: wrap; gap: 0.5rem 2.5rem; margin: 0.75rem 0; }
+.heating dt, .heat dt { color: var(--muted); font-size: 0.9rem; }
+.heating dd, .heat dd { margin: 0; font-size: 1.6rem; font-weight: 600; }
 
 .records { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0.75rem; margin: 0.75rem 0; padding: 0; }
 .record { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0.9rem 1rem; }

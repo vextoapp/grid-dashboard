@@ -95,18 +95,71 @@ export function planChip(v: HomeView): string {
   return `<details class="plan-chip"><summary>Times for ${esc(plan)}, ${esc(DISTRIBUTORS[v.distributor].label)} <span class="change">Change</span></summary>${planPicker(v)}</details>`;
 }
 
-export function heatingCard(plan: Plan, slot: Slot | undefined): string {
+// The numbers behind "what an hour of heating costs", shared by the heat card and the /me section.
+export function heatExtras(plan: Plan, slot: Slot | undefined): string {
   if (!slot) return '';
   const rate = costC(plan, slot, 1) ?? plan.flatC;
   const perHour = (kwElec: number) => dollars(kwElec * rate);
-  return `<section class="heating">
-  <h2>Heating: what an hour costs</h2>
-  <p>For the same 2 kW of warmth at today's rate (${esc(cents(rate))}):</p>
-  <dl>
+  return `<dl class="heat">
     <div><dt>Reverse cycle</dt><dd>${perHour(2 / 3.5)}</dd></div>
     <div><dt>Oil heater</dt><dd>${perHour(2)}</dd></div>
   </dl>
   <p class="note">Reverse cycle moves about 3.5 kWh of heat for each kWh it uses. An oil heater, old or new, makes 1 kWh of heat per kWh. A new one won't use less.</p>
+  <p class="note">For the same 2 kW of warmth at today's rate (${esc(cents(rate))}), per hour.</p>`;
+}
+
+export function heatingCard(plan: Plan, slot: Slot | undefined): string {
+  if (!slot) return '';
+  return `<section class="heating">
+  <h2>Heating: what an hour costs</h2>
+  ${heatExtras(plan, slot)}
+</section>`;
+}
+
+export function adviceParts(a: ApplianceAdvice): { lead: string; rest: string } {
+  const b = a.best;
+  if (!b) return { lead: 'As early as you can', rest: 'Doesn’t fit in the allowed hours.' };
+  const typical = b.typical ? ' (typical pattern, not forecast)' : '';
+  switch (a.appliance.kind) {
+    case 'delay':
+      return { lead: fmtTime(b.start), rest: `Set the delay start${typical}` };
+    case 'charge':
+      return { lead: fmtTime(b.start), rest: `Plug in, done by ${fmtTime(b.end)}${typical}` };
+    case 'climate':
+      return { lead: fmtRange(b.start, b.end), rest: `Then ease off${typical}` };
+  }
+}
+
+// When every appliance's best window has the same cost and emissions, say it once instead of on each card.
+export function sharedLine(windows: ApplianceAdvice[]): string | null {
+  const bests = windows.flatMap((w) => (w.best ? [w.best] : []));
+  if (bests.length < 2) return null;
+  const g = Math.round(bests[0].gKwh);
+  if (!bests.every((b) => Math.round(b.gKwh) === g)) return null;
+  const costs = bests.flatMap((b) => (b.costC === null ? [] : [b.costC.toFixed(1)]));
+  if (costs.length && (costs.length !== bests.length || !costs.every((c) => c === costs[0]))) return null;
+  return `All at ${costs.length ? `about ${costs[0]}c/kWh and ` : ''}${g} g CO₂ per kWh on your plan.`;
+}
+
+export function applianceCards(v: HomeView): string {
+  const shared = sharedLine(v.windows);
+  const items = v.windows.map((a) => {
+    const b = a.best, w = a.worst;
+    const { lead, rest } = adviceParts(a);
+    const detail = b ? [b.costC !== null ? `about ${cents(b.costC)}` : '', `${Math.round(b.gKwh)} g CO₂/kWh`].filter(Boolean).join(', ') : '';
+    return `<li class="card">
+  <h3>${esc(a.appliance.label)}</h3>
+  <p class="lead">${esc(lead)}</p>
+  <p class="rest">${esc(rest)}</p>
+  ${detail && !shared ? `<p class="detail">${esc(detail)}</p>` : ''}
+  ${w && b && w.start !== b.start ? `<p class="avoid">Avoid ${esc(fmtRange(w.start, w.end))}</p>` : ''}
+  ${a.appliance.id === 'heat' ? heatExtras(v.plan, v.slots[0]) : ''}
+</li>`;
+  }).join('');
+  return `<section class="appliances">
+  <h2>When to run what</h2>
+  ${shared ? `<p class="shared">${esc(shared)}</p>` : ''}
+  <ul class="cards">${items}</ul>
 </section>`;
 }
 
@@ -130,10 +183,7 @@ export function renderHome(v: HomeView): string {
     ${dayRibbon(v.slots, best, rankFor(v.plan))}
     <figcaption>Next 24 hours for your plan. Green is better, plum is worse; the yellow line is solar output.${typicalCount ? ` Faded cells use the typical pattern, not a forecast.` : ''}</figcaption>
   </figure>
-  <section>
-    <h2>When to run what</h2>
-    <ul class="rows">${applianceRows(v)}</ul>
-  </section>
+  ${applianceCards(v)}
   ${powerCard(v)}
   <section class="details">
     <h2>The next 24 hours in detail</h2>
@@ -141,7 +191,6 @@ export function renderHome(v: HomeView): string {
     ${lineChart([{ label: 'Renewable share', values: v.slots.map((s) => Math.round(s.renewShare * 100)), unit: '% renewable' }], labels)}
     ${lineChart([{ label: 'Emissions', values: v.slots.map((s) => Math.round(s.gKwh)), unit: 'g CO₂/kWh' }], labels)}
   </section>
-  ${heatingCard(v.plan, v.slots[0])}
   ${recordsStrip(v.records)}
   ${dataJourney(v.fresh, v.generatedAt)}
 </main>`;

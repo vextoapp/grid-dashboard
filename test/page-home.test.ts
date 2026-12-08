@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { renderHome, planChip, type HomeView } from '../src/web/page-home.ts';
+import { renderHome, planChip, adviceParts, sharedLine, type HomeView } from '../src/web/page-home.ts';
 import { ATTRIBUTION, REPO_URL, layout } from '../src/web/html.ts';
 import { lineChart } from '../src/web/chart.ts';
 import { readerPlan } from '../src/engine/defaults.ts';
 import type { Slot } from '../src/engine/types.ts';
 import type { Picture } from '../src/engine/picture.ts';
-import { localMs } from '../src/time.ts';
+import { localMs, fmtTime } from '../src/time.ts';
 
 const T0 = localMs('2026-12-02', '13:00');
 const slots: Slot[] = Array.from({ length: 48 }, (_, i) => ({
@@ -47,7 +47,8 @@ const view = (over: Partial<HomeView> = {}): HomeView => ({
 test('renders the verdict, windows and attribution', () => {
   const html = renderHome(view());
   assert.match(html, /Good time to run things/);
-  assert.match(html, /Set the delay start for 2:00 pm/);
+  assert.match(html, /<p class="lead">2:00 pm<\/p>/);
+  assert.match(html, /Set the delay start/);
   assert.match(html, /Open Electricity \(CC BY-NC 4\.0\), AEMO, Open-Meteo/);
 });
 
@@ -163,4 +164,36 @@ test('plan chip says "your rates" when the reader typed rates', () => {
   assert.match(planChip(view({ custom: { rate: 30, fit: null } })), /Times for your rates, /);
   assert.match(planChip(view({ custom: { rate: null, fit: 5 } })), /Times for your rates, /);
   assert.doesNotMatch(planChip(view({ custom: { rate: null, fit: null } })), /your rates/);
+});
+
+test('adviceParts keeps the advice wording, split into a big lead and the rest', () => {
+  const b = { start: T0 + 3_600_000, end: T0 + 3 * 3_600_000, costC: 7, gKwh: 200, typical: false };
+  assert.deepEqual(adviceParts({ appliance, best: b, worst: null }), { lead: fmtTime(b.start), rest: 'Set the delay start' });
+  assert.deepEqual(adviceParts({ appliance: { ...appliance, kind: 'charge' }, best: b, worst: null }), { lead: fmtTime(b.start), rest: `Plug in, done by ${fmtTime(b.end)}` });
+  assert.equal(adviceParts({ appliance, best: null, worst: null }).rest, 'Doesn’t fit in the allowed hours.');
+});
+test('shared line when every best window has the same rounded numbers', () => {
+  const w = (costC: number | null, gKwh: number) => ({ appliance, best: { start: T0, end: T0 + 1, costC, gKwh, typical: false }, worst: null });
+  assert.equal(sharedLine([w(5.02, 0.4), w(4.98, 0)]), 'All at about 5.0c/kWh and 0 g CO₂ per kWh on your plan.');
+  assert.equal(sharedLine([w(5, 0), w(6, 0)]), null);
+  assert.equal(sharedLine([w(null, 10), w(null, 10)]), 'All at 10 g CO₂ per kWh on your plan.');
+});
+test('shared line ignores appliances without a window', () => {
+  const w = { appliance, best: { start: T0, end: T0 + 1, costC: 5, gKwh: 0, typical: false }, worst: null };
+  assert.match(sharedLine([w, w, { appliance, best: null, worst: null }]) ?? '', /^All at about 5\.0c/);
+});
+test('cards: one per appliance; heating extras live on the heat card; no stand-alone heating section', () => {
+  const heat = { ...appliance, id: 'heat', label: 'Heating', kind: 'climate' as const };
+  const h = renderHome(view({ windows: [view().windows[0], { appliance: heat, best: view().windows[0].best, worst: null }] }));
+  assert.equal((h.match(/<li class="card">/g) ?? []).length, 2);
+  assert.match(h, /Reverse cycle moves about 3\.5 kWh/);
+  assert.doesNotMatch(h, /<section class="heating">/);
+});
+test('cards carry the avoid line and the detail when numbers differ', () => {
+  const b = { start: T0 + 3_600_000, end: T0 + 7_200_000, costC: 7, gKwh: 200, typical: false };
+  const w = { start: T0 + 10_800_000, end: T0 + 14_400_000, costC: 30, gKwh: 600, typical: false };
+  const h = renderHome(view({ windows: [{ appliance, best: b, worst: w }, { appliance: { ...appliance, id: 'x', label: 'Wash' }, best: { ...b, costC: 9 }, worst: null }] }));
+  assert.match(h, /class="avoid">Avoid /);
+  assert.match(h, /class="detail">about 7\.0c\/kWh, 200 g CO₂\/kWh/);
+  assert.doesNotMatch(h, /class="shared"/);
 });
