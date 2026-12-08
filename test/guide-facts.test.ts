@@ -62,7 +62,7 @@ test('formatFacts opens with the as-of line, states short histories, and ends wi
   const db = openDb(':memory:');
   seedWeek(db);
   const text = formatFacts(guideFacts(db, NOW));
-  assert.match(text, /^As of 8 Dec 2026, over 7 days/);
+  assert.match(text, /^As of 8 Dec 2026, over 8 days/);
   assert.match(text, /curtailment: no data/i);
   assert.match(text, /interconnector flows: no data/i);
   assert.match(text, /kept for only 2 days/);
@@ -74,4 +74,32 @@ test('guideFacts copes with an empty database', () => {
   assert.equal(f.coverage.halfHours, 0);
   assert.equal(f.summary, null);
   assert.match(formatFacts(f), /^As of 8 Dec 2026, over 0 days/);
+});
+
+test('headline days count dates with data, not elapsed span, and the coverage line gives the percentage', () => {
+  const db = openDb(':memory:');
+  const rows = [];
+  // Days 1-2 Dec and 29-30 Dec (Sydney) with a gap between: 4 days of 48 half-hours each.
+  for (const [m, d] of [[10, 1], [10, 2], [10, 29], [10, 30]]) {
+    for (let i = 0; i < 48; i++) rows.push(row(Date.UTC(2026, m + 1, d, 13) + i * HALF, { coal: 1000 }));
+  }
+  upsertGrid(db, rows);
+  const f = guideFacts(db, Date.UTC(2026, 11, 31));
+  assert.equal(f.coverage.days, 4);
+  assert.equal(f.coverage.halfHours, 192);
+  assert.equal(f.coverage.expected, (Date.UTC(2026, 11, 30, 12, 30) - Date.UTC(2026, 10, 30, 13)) / HALF + 1); // 1 Dec 00:00 to 30 Dec 23:30 Sydney, minus the 28 untouched days
+  const text = formatFacts(f);
+  assert.match(text, /^As of 31 Dec 2026, over 4 days/);
+  assert.match(text, /192 half-hours \(1[34]% of the expected 1[34]\d\d\)/);
+});
+
+test('the usual-day summary says how many days and samples it rests on', () => {
+  const db = openDb(':memory:');
+  seedWeek(db); // 2 Dec 01:00 to 9 Dec 00:30 Sydney: 8 dates, 6 weekdays, 2 weekend days
+  const f = guideFacts(db, NOW);
+  assert.equal(f.usual.weekdayDays, 6);
+  assert.equal(f.usual.weekendDays, 2);
+  assert.equal(f.usual.weekendMinSamples, 4); // 2 weekend days x 2 half-hours per hour
+  assert.equal(f.usual.weekdayMinSamples, 10);
+  assert.match(formatFacts(f), /Based on 6 weekdays and 2 weekend days; fewest samples in any hour: 10 \(weekdays\), 4 \(weekends\)\./);
 });

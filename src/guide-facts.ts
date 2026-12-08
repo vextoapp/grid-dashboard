@@ -17,8 +17,10 @@ type Span = { first: number | null; last: number | null; halfHours: number };
 export type GuideFacts = {
   asOf: number;
   windowDays: number;
-  coverage: Span;
+  coverage: Span & { days: number; expected: number }; // days = distinct Sydney dates with data; expected = half-hours between first and last
   summary: Summary | null;
+  // What the usual-day summary rests on: days of data and the fewest half-hour samples in any local hour.
+  usual: { weekdayDays: number; weekendDays: number; weekdayMinSamples: number; weekendMinSamples: number };
   // Mean share (0 to 1) of each fuel in total supply, by Sydney local hour. Charging batteries are not supply.
   fuelShare: Record<(typeof FUELS)[number], number[]>;
   negative: { count: number; of: number; hours: number[] };
@@ -27,13 +29,13 @@ export type GuideFacts = {
 };
 
 const grow = (s: Span, ts: number) => { s.first ??= ts; s.last = ts; s.halfHours++; };
-const hourOf = (ts: number) => Number(localParts(ts).hhmm.slice(0, 2));
 
 export function guideFacts(db: DatabaseSync, now: number): GuideFacts {
   const since = now - DAYS * DAY;
   const cells: Cell[] = hourlyPattern(db, now, DAYS);
 
-  const coverage: Span = { first: null, last: null, halfHours: 0 };
+  const coverage: GuideFacts['coverage'] = { first: null, last: null, halfHours: 0, days: 0, expected: 0 };
+  const dates = new Map<string, number>(); // Sydney date -> weekday
   const shareSum = Object.fromEntries(FUELS.map((k) => [k, new Array<number>(24).fill(0)])) as GuideFacts['fuelShare'];
   const hourN = new Array<number>(24).fill(0);
   const negByHour = new Array<number>(24).fill(0);
@@ -52,7 +54,9 @@ export function guideFacts(db: DatabaseSync, now: number): GuideFacts {
     const supply = Object.values(mix).reduce((x, v) => x + Math.max(0, v), 0);
     if (supply <= 0) continue;
     grow(coverage, r.ts);
-    const h = hourOf(r.ts);
+    const lp = localParts(r.ts);
+    dates.set(lp.date, lp.weekday);
+    const h = Number(lp.hhmm.slice(0, 2));
     hourN[h]++;
     for (const k of FUELS) shareSum[k][h] += Math.max(0, mix[k] ?? 0) / supply;
     if (r.price !== null) {
@@ -60,6 +64,19 @@ export function guideFacts(db: DatabaseSync, now: number): GuideFacts {
       if (r.price < 0) { negCount++; negByHour[h]++; }
     }
   }
+  coverage.days = dates.size;
+  coverage.expected = coverage.first === null ? 0 : Math.round((coverage.last! - coverage.first) / HALF) + 1;
+  const isWeekday = (d: number) => d >= 1 && d <= 5;
+  const dayVals = [...dates.values()];
+  const minSamples = (keep: (d: number) => boolean) => {
+    const per = new Array<number>(24).fill(0);
+    for (const c of cells) if (keep(c.weekday)) per[c.hour] += c.n;
+    return Math.min(...per);
+  };
+  const usual = {
+    weekdayDays: dayVals.filter(isWeekday).length, weekendDays: dayVals.filter((d) => !isWeekday(d)).length,
+    weekdayMinSamples: minSamples(isWeekday), weekendMinSamples: minSamples((d) => !isWeekday(d)),
+  };
   const fuelShare = Object.fromEntries(FUELS.map((k) => [k, shareSum[k].map((s, h) => (hourN[h] ? s / hourN[h] : 0))])) as GuideFacts['fuelShare'];
   curtailment.solarMw = curtailment.halfHours ? curtailment.solarMw / curtailment.halfHours : 0;
   curtailment.windMw = curtailment.halfHours ? curtailment.windMw / curtailment.halfHours : 0;
@@ -86,11 +103,10 @@ export function guideFacts(db: DatabaseSync, now: number): GuideFacts {
   for (const ts of stamps) grow(flows, ts);
   for (const [k, a] of sums) flows.intoNsw[k] = a.s / a.n;
 
-  return { asOf: now, windowDays: DAYS, coverage, summary: summarise(cells), fuelShare, negative: { count: negCount, of: priced, hours }, curtailment, flows };
+  return { asOf: now, windowDays: DAYS, coverage, summary: summarise(cells), usual, fuelShare, negative: { count: negCount, of: priced, hours }, curtailment, flows };
 }
 
 const dayYear = (ms: number) => `${fmtDay(ms)} ${localParts(ms).date.slice(0, 4)}`;
-const spanDays = (s: Span) => (s.first === null || s.last === null ? 0 : Math.round((s.last - s.first + HALF) / DAY));
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const run = (r: Run | null, unit: string) => (r ? `${runText(r)} (${Math.round(r.value)} ${unit})` : 'no clear run');
 
@@ -113,11 +129,15 @@ function hourRuns(hours: number[]): string {
 export function formatFacts(f: GuideFacts): string {
   const c = f.coverage;
   const L: string[] = [];
-  L.push(`As of ${dayYear(f.asOf)}, over ${spanDays(c)} days of NSW1 data (window ${f.windowDays} days). Times are Australia/Sydney.`);
-  L.push(c.first === null ? 'Coverage: no data' : `Coverage: ${c.halfHours} half-hours, ${dayYear(c.first)} to ${dayYear(c.last!)}.`);
+  L.push(`As of ${dayYear(f.asOf)}, over ${c.days} days of NSW1 data (window ${f.windowDays} days). Times are Australia/Sydney.`);
+  L.push(c.first === null ? 'Coverage: no data' : `Coverage: ${c.halfHours} half-hours (${pct(c.halfHours / c.expected)} of the expected ${c.expected}), ${dayYear(c.first)} to ${dayYear(c.last!)}, on ${c.days} days.`);
   L.push('');
   L.push('Usual day (emissions in g CO2 per kWh, price in $/MWh)');
-  if (f.summary) L.push(...shapeLines('Weekdays', f.summary.weekday), ...shapeLines('Weekends', f.summary.weekend));
+  if (f.summary) {
+    const u = f.usual;
+    L.push(...shapeLines('Weekdays', f.summary.weekday), ...shapeLines('Weekends', f.summary.weekend));
+    L.push(`Based on ${u.weekdayDays} weekdays and ${u.weekendDays} weekend days; fewest samples in any hour: ${u.weekdayMinSamples} (weekdays), ${u.weekendMinSamples} (weekends).`);
+  }
   else L.push('Not enough data for a usual-day summary.');
   L.push('');
   L.push('Share of supply by local hour, whole percent (hour: ' + FUELS.join(' ') + '). Solar includes rooftop; batteries count only when discharging.');
