@@ -1,0 +1,395 @@
+@font-face { font-family: 'Inter'; font-weight: 400; font-display: swap; src: url(/public/fonts/inter-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 600; font-display: swap; src: url(/public/fonts/inter-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Playfair Display'; font-weight: 600; font-display: swap; src: url(/public/fonts/playfair-display-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Playfair Display'; font-style: italic; font-weight: 600; font-display: swap; src: url(/public/fonts/playfair-display-latin-600-italic.woff2) format('woff2'); }
+
+/* Tokens follow the WattsWeekly blog: navy, amber, warm paper; Playfair Display over Inter. */
+:root {
+  --navy: #09162a;
+  --amber: #f5a623;
+  --paper: #ffffff;
+  --card: #ffffff;
+  --ink: #1a1a2e;
+  --muted: #4a5260;
+  --line: #e0ded8;
+  --field: #ffffff;
+  --good: #1f7a56;
+  --poor: #6e5c76;
+  --solar: #b45309;
+  --amber-ink: #9a5a00;
+  --on-navy: #f3f2ee;
+  --on-navy-muted: #aab3c2;
+  /* Fuel colours (3:1 or better on the card), used by the "where your power comes from" card */
+  --f-coal: #57534e;
+  --f-gas: #c2410c;
+  --f-hydro: #1d6fb8;
+  --f-wind: #0e7c86;
+  --f-solar: #c2680a;
+  --f-rooftop: #9c8200;
+  --f-battery: #6d4fc2;
+  --f-import: #b83280;
+  --f-other: #6b7686;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #080d16;
+    --card: #121824;
+    --ink: #f3f2ee;
+    --muted: #9ea5b2;
+    --line: #282e38;
+    --field: #121824;
+    --good: #57b48f;
+    --poor: #b4a0bd;
+    --solar: #f5a623;
+    --amber-ink: #f5a623;
+    --f-coal: #a8a29e;
+    --f-gas: #fb923c;
+    --f-hydro: #5aa9f0;
+    --f-wind: #3cc4cf;
+    --f-solar: #f5a623;
+    --f-rooftop: #f7dc8a;
+    --f-battery: #a58bf0;
+    --f-import: #f08fc0;
+    --f-other: #94a3b8;
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem/1.55 Inter, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.page { max-width: 60rem; margin: 0 auto; padding: 2rem 1rem 3rem; }
+.page.wide { max-width: 72rem; }
+/* Wide pages: body text stays readable; SVG containers are not <p>, so they keep the full column. */
+.page.wide p { max-width: 70ch; }
+
+/* Two-column scaffolding for / and /me. One column below 64rem. */
+.hero, .split { display: grid; gap: 1.5rem; }
+@media (min-width: 64rem) {
+  .hero { grid-template-columns: 1.25fr 1fr; gap: 2.5rem; align-items: start; }
+  .split { grid-template-columns: 1fr 1fr; gap: 2.5rem; align-items: start; }
+  .split-facts { grid-template-columns: 20rem 1fr; }
+  .split-journey { grid-template-columns: 1.6fr 1fr; }
+}
+h1, h2, h3 { margin: 0; text-wrap: balance; }
+h2 { font: 600 1.4rem/1.25 'Playfair Display', Georgia, serif; margin: 2.5rem 0 0.75rem; }
+h3 { font-size: 1rem; font-weight: 600; }
+p { margin: 0.25rem 0; }
+a { color: var(--good); text-underline-offset: 0.15em; }
+a:hover { text-decoration-thickness: 2px; }
+a, button, select, input { touch-action: manipulation; }
+.skip { position: absolute; left: 1rem; top: -3rem; z-index: 10; padding: 0.5rem 0.75rem; background: var(--ink); color: var(--paper); border-radius: 4px; }
+.skip:focus { top: 0.5rem; }
+/* --amber-ink, not --amber: bright amber is only 2:1 on white, short of the 3:1 a focus ring needs. */
+:focus-visible { outline: 3px solid var(--amber-ink); outline-offset: 2px; }
+
+/* Site header and footer, matching wattsweekly.com */
+.bar { max-width: 60rem; margin: 0 auto; padding: 0 1rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+header.site { border-bottom: 1px solid var(--line); background: var(--paper); }
+header.site .bar { padding-block: 0.9rem; }
+.wordmark { font: 600 1.5rem/1 'Playfair Display', Georgia, serif; letter-spacing: -0.01em; color: var(--ink); text-decoration: none; display: inline-flex; align-items: baseline; gap: 0.45rem; white-space: nowrap; }
+.wordmark svg { width: 0.7rem; height: 1.1rem; fill: var(--amber); align-self: flex-start; margin: -0.1rem 0 0 -0.35rem; transform: rotate(-6deg); }
+.wordmark em { font-style: italic; color: var(--amber-ink); }
+header.site nav { display: flex; align-items: center; gap: 1.4rem; }
+header.site nav a { font-size: 0.9rem; font-weight: 600; color: var(--muted); text-decoration: none; }
+header.site nav a:hover { color: var(--ink); }
+header.site nav a[aria-current] { color: var(--ink); text-decoration: underline 2px var(--amber); text-underline-offset: 0.4em; }
+header.site nav a.subscribe { color: var(--paper); background: var(--ink); padding: 0.5rem 1rem; border-radius: 999px; }
+header.site nav a.subscribe:hover { color: var(--paper); filter: brightness(1.2); }
+@media (max-width: 40rem) {
+  header.site nav { gap: 1rem; }
+  header.site nav .opt { display: none; }
+  .wordmark { font-size: 1.3rem; }
+}
+footer.site-foot { background: var(--navy); color: var(--on-navy-muted); border-top: 1px solid var(--line); font-size: 0.85rem; }
+footer.site-foot .bar { display: grid; justify-content: stretch; gap: 0.4rem; padding-block: 2rem; }
+footer.site-foot .credit { color: var(--on-navy); }
+footer.site-foot a { color: var(--amber); }
+footer.site-foot :focus-visible { outline-color: var(--amber); }
+footer.site-foot p + p a + a { margin-left: 1.25rem; }
+
+.where, .live, .note, figcaption, .detail { color: var(--muted); }
+.where { font-size: 0.9rem; }
+.verdict {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 600;
+  font-size: clamp(2rem, 6vw, 3.4rem);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  margin: 0.4rem 0 0.6rem;
+  max-width: 18ch;
+}
+.verdict-good { color: var(--good); }
+.verdict-poor { color: var(--poor); }
+.live { max-width: 60ch; }
+.answer { margin: 0 0 1rem; font-size: 1.1rem; }
+
+/* Plan chip: a closed disclosure that looks like a button; the picker form opens beneath it. */
+.plan-chip { margin-top: 1rem; }
+.plan-chip summary {
+  display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.5rem; padding: 0.35rem 0.5rem 0.35rem 1rem;
+  font-size: 0.9rem; font-weight: 600; color: var(--ink); background: var(--card);
+  border: 1px solid var(--line); border-radius: 999px; cursor: pointer; list-style: none;
+}
+.plan-chip summary::-webkit-details-marker { display: none; }
+.plan-chip summary:hover { border-color: var(--muted); }
+.plan-chip .change { color: var(--paper); background: var(--ink); border-radius: 999px; padding: 0.2rem 0.7rem; font-size: 0.85rem; }
+.plan-chip[open] .change::after { content: ' \2191'; }
+.plan-chip .picker { margin-top: 0.75rem; }
+@media (min-width: 40rem) {
+  .plan-chip .picker { grid-template-columns: 1fr 1fr; }
+}
+
+.day { margin: 2rem 0 0; }
+.ribbon { width: 100%; height: auto; display: block; overflow: visible; }
+.ribbon .typical { opacity: 0.55; }
+.ribbon .solar { fill: none; stroke: var(--solar); stroke-width: 3; stroke-linejoin: round; }
+.ribbon .now { fill: none; stroke: var(--ink); stroke-width: 2; }
+.ribbon .bracket { fill: none; stroke: var(--ink); stroke-width: 2; }
+.ribbon .bracket-label { font-size: 13px; font-weight: 600; fill: var(--ink); }
+.tick, .unit { font-size: 12px; fill: var(--muted); }
+figcaption { font-size: 0.85rem; margin-top: 0.5rem; max-width: 70ch; }
+
+
+.shared { color: var(--muted); margin: 0 0 0.75rem; max-width: 70ch; }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.75rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 1rem; min-width: 0; }
+.card h3 { margin: 0 0 0.25rem; }
+.card .lead { font-family: 'Playfair Display', Georgia, serif; font-weight: 600; font-size: clamp(1.5rem, 5vw, 2rem); line-height: 1.1; margin: 0 0 0.35rem; overflow-wrap: anywhere; }
+.card .rest { margin: 0; }
+.card .detail, .card .avoid { font-size: 0.9rem; margin: 0.35rem 0 0; }
+.card .avoid { color: var(--poor); }
+.card .heat { margin: 0.75rem 0 0.5rem; gap: 0.5rem 1.5rem; }
+.card .heat dd { font-size: 1.25rem; }
+.card .note { font-size: 0.85rem; margin: 0.35rem 0 0; }
+
+.picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.75rem 1rem;
+  margin-top: 2.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+/* min-width: 0 lets a select with a long option shrink to the card instead of widening the page at 320 px. */
+.picker label { display: grid; gap: 0.25rem; min-width: 0; font-size: 0.9rem; color: var(--muted); }
+.picker select, .picker input {
+  width: 100%; min-width: 0;
+  font: inherit; color: var(--ink); background: var(--field);
+  border: 1px solid var(--line); border-radius: 4px; padding: 0.45rem 0.5rem; min-height: 2.5rem;
+}
+.picker button {
+  align-self: end; font: 600 1rem Inter, system-ui, sans-serif; min-height: 2.5rem;
+  color: var(--paper); background: var(--good); border: 0; border-radius: 4px; padding: 0.5rem 1rem; cursor: pointer;
+}
+.picker button:hover { filter: brightness(0.9); }
+.picker .note { grid-column: 1 / -1; font-size: 0.85rem; }
+
+.chart { width: 100%; max-width: 44rem; height: auto; display: block; margin: 0.5rem 0 1.25rem; }
+.chart .line { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
+.chart .line-0 { stroke: var(--good); }
+.details .chart { max-width: none; }
+.chart .best { fill: var(--good); opacity: 0.12; }
+.best-label { font-size: 12px; fill: var(--muted); }
+.chart .zero { stroke: var(--muted); stroke-dasharray: 4 4; }
+
+/* Fuel colour as currentColor, shared by the flow, map and chips */
+.f-coal { color: var(--f-coal); }
+.f-gas { color: var(--f-gas); }
+.f-hydro { color: var(--f-hydro); }
+.f-wind { color: var(--f-wind); }
+.f-solar { color: var(--f-solar); }
+.f-rooftop { color: var(--f-rooftop); }
+.f-battery { color: var(--f-battery); }
+.f-import { color: var(--f-import); }
+.f-other { color: var(--f-other); }
+.f-nsw { color: var(--ink); }
+
+/* "How it flows": 320-wide viewBox with 14-unit labels, so they stay 11 px or more down to 252 px wide.
+   From 48rem the 720-wide layout takes over and fills the card; its cap keeps 14-unit labels near 16 px. */
+.flow { display: block; width: 100%; max-width: 24rem; height: auto; overflow: visible; }
+.flow-wide { display: none; max-width: 52rem; }
+@media (min-width: 48rem) {
+  .flow { display: none; }
+  .flow-wide { display: block; }
+}
+.flow text { font-size: 14px; fill: var(--ink); }
+.flow .nsw-lbl { font-weight: 600; }
+.flow .off-lbl { fill: var(--muted); }
+.flow .node { fill: currentColor; }
+.flow .bar { fill: var(--ink); }
+.flow .stream { fill: currentColor; fill-opacity: 0.3; }
+.flow .f-nsw .stream { fill-opacity: 0.1; }
+.flow .off-band { fill: currentColor; fill-opacity: 0.12; stroke: currentColor; stroke-opacity: 0.8; stroke-width: 1; stroke-dasharray: 4 3; }
+.flow .band { outline: none; }
+.flow .band:focus-visible .stream, .flow .band:focus-visible .off-band { stroke: var(--ink); stroke-width: 1.5; }
+.flow:has(.band:is(:hover, :focus-visible, .hl)) .band:not(:hover, :focus-visible, .hl) { opacity: 0.35; }
+@media (prefers-reduced-motion: no-preference) { .flow .band { transition: opacity 0.15s; } }
+
+/* "Where it's made": 320-wide viewBox with 14-unit labels, so they stay 11 px or more down to 252 px wide */
+.map { display: block; width: 100%; max-width: 30rem; height: auto; }
+.map text { font-size: 14px; fill: var(--ink); paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+.map .near { fill: color-mix(in srgb, var(--ink) 3%, var(--card)); }
+.map .land { fill: color-mix(in srgb, var(--ink) 6%, var(--card)); stroke: color-mix(in srgb, var(--ink) 35%, var(--card)); stroke-width: 1; stroke-linejoin: round; }
+.map .act { fill: none; stroke: color-mix(in srgb, var(--ink) 35%, var(--card)); stroke-width: 0.75; stroke-dasharray: 2 2; }
+.map .roof-stop { stop-color: var(--f-rooftop); }
+.map .leader { fill: none; stroke: var(--muted); stroke-width: 0.75; }
+.map .roof .leader { stroke: var(--f-rooftop); stroke-width: 1; }
+@media (min-width: 40rem) { .map text { font-size: 11px; } }
+.map .arrow polygon { fill: currentColor; }
+.map .hit { fill: transparent; }
+.map .dot { fill: currentColor; fill-opacity: 0.8; stroke: var(--card); stroke-width: 0.75; }
+.map .dot.off { fill: none; stroke: currentColor; stroke-width: 1.25; }
+.map :is(.stn, .arrow, .roof) { outline: none; }
+.map .stn:is(:hover, :focus-visible, .sel) .dot { fill-opacity: 1; stroke: var(--ink); stroke-width: 2; }
+.map .arrow:focus-visible polygon { stroke: var(--ink); stroke-width: 1.5; }
+.map .roof:focus-visible ellipse { stroke: var(--ink); stroke-width: 1; }
+
+/* The card. Without JS both views show, one under the other; grid.js adds .js and the switch takes over. */
+#power .as-of { font: 400 0.9rem Inter, system-ui, sans-serif; color: var(--muted); white-space: nowrap; }
+#power-summary { max-width: 65ch; }
+.facts { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 1.1rem; }
+.facts li { display: block; }
+.facts strong { display: block; font-family: 'Playfair Display', Georgia, serif; font-size: 2rem; font-weight: 600; line-height: 1.1; overflow-wrap: anywhere; }
+.facts span { display: block; margin-top: 0.15rem; font-size: 0.95rem; color: var(--muted); max-width: 30ch; }
+.split-facts .power-card { margin-top: 1rem; }
+/* position + overflow: the visually-hidden flow table keeps its full table width and would widen the page on phones. */
+.power-card { position: relative; overflow: clip; margin-top: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+.switch { display: none; }
+.js .switch { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: 1rem; border: 1px solid var(--line); border-radius: 999px; }
+.switch button {
+  font: 600 0.85rem Inter, system-ui, sans-serif; min-height: 2.75rem; padding: 0.4rem 0.8rem; white-space: nowrap;
+  color: var(--muted); background: none; border: 0; border-radius: 999px; cursor: pointer;
+}
+.switch button:hover { color: var(--ink); }
+.switch button[aria-pressed="true"] { color: var(--card); background: var(--ink); }
+.view + .view { margin-top: 2rem; }
+.view-title { margin-bottom: 0.75rem; }
+.js .view-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.view .flow, .view .map { margin-inline: auto; }
+.js .map .stn { cursor: pointer; }
+.stn-info { margin: 0.75rem auto 0; max-width: 30rem; padding: 0.6rem 0.8rem; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; font-size: 0.9rem; }
+.stn-info strong { display: block; }
+.chips { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 1.25rem 0 0; padding: 0; }
+.chip { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.25rem 0.75rem; font-size: 0.85rem; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; }
+.swatch { width: 0.65rem; height: 0.65rem; border-radius: 50%; background: currentColor; }
+.power-card .note { font-size: 0.85rem; margin-top: 0.75rem; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+
+.heat { display: flex; flex-wrap: wrap; gap: 0.5rem 2.5rem; margin: 0.75rem 0; }
+.heat dt { color: var(--muted); font-size: 0.9rem; }
+.heat dd { margin: 0; font-size: 1.6rem; font-weight: 600; }
+
+#records .intro { margin: 0 0 0.25rem; color: var(--muted); }
+.records { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin: 0.75rem 0; padding: 0; }
+@media (min-width: 40rem) { .records { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.record { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0.9rem 1rem; }
+.record h3 { margin: 0; font-family: inherit; font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+.record .big { margin: 0.35rem 0 0.15rem; font-family: 'Playfair Display', Georgia, serif; font-size: 1.8rem; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+.record .line { margin: 0; font-size: 0.9rem; color: var(--muted); }
+
+/* "How we get this data": five <details> steps. Phones and tablets: a vertical list with a dashed line down the icons.
+   Wide: a row of five; the open step's body is widened to the full row (500%, shifted left by its column),
+   and name="journey" keeps only one step open so bodies never overlap. */
+.journey .lede { color: var(--muted); max-width: 65ch; }
+.steps { list-style: none; margin: 1.25rem 0 0; padding: 0; display: grid; }
+.steps > li { position: relative; min-width: 0; }
+.steps > li:not(:last-child)::after { content: ""; position: absolute; left: 1.2rem; top: 2.6rem; bottom: 0.2rem; border-left: 2px dashed var(--line); }
+.steps summary { display: flex; gap: 0.9rem; align-items: flex-start; padding: 0.2rem 0 1rem; cursor: pointer; list-style: none; }
+.steps summary::-webkit-details-marker { display: none; }
+.step-icon {
+  flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%;
+  font-size: 1.05rem; line-height: 1; color: var(--ink); background: var(--card); border: 2px solid var(--ink);
+}
+details[open] > summary .step-icon { color: var(--card); background: var(--ink); }
+.step-text { display: grid; gap: 0.1rem; min-width: 0; padding-top: 0.25rem; }
+.step-title { font-weight: 600; }
+.steps summary:hover .step-title { text-decoration: underline; text-underline-offset: 0.2em; }
+.step-sub { font-size: 0.85rem; color: var(--muted); }
+.step-body { margin: 0 0 1.25rem 3.3rem; padding: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 0.95rem; }
+.step-body h3 { font: 600 1.1rem/1.3 'Playfair Display', Georgia, serif; margin-bottom: 0.4rem; }
+.step-body p + p { margin-top: 0.6rem; }
+.step-body ul { margin: 0; padding-left: 1.1rem; }
+.step-body li + li { margin-top: 0.5rem; }
+.step-body .note { font-size: 0.85rem; margin-top: 1rem; }
+.sources { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem; margin-top: 0.75rem; }
+.source { padding: 0.8rem 0.9rem; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--ink) 3%, var(--card)); font-size: 0.9rem; }
+.source h4 { margin: 0 0 0.3rem; font-size: 1rem; }
+.source .licence { color: var(--muted); font-size: 0.85rem; margin-top: 0.4rem; }
+.live-line { font-size: 0.85rem; margin-top: 0.3rem; }
+.live-label { color: var(--muted); }
+
+/* Live dots: the words carry the meaning, the colour backs it up. */
+.live-dot { display: inline-flex; align-items: baseline; gap: 0.35rem; font-size: 0.85rem; font-weight: 600; }
+.live-dot::before { content: ""; flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: currentColor; }
+.live-dot-ok { color: var(--good); }
+.live-dot-late { color: var(--amber-ink); }
+.live-dot-none { color: var(--muted); font-weight: 400; }
+@media (prefers-reduced-motion: no-preference) {
+  .live-dot-ok::before { animation: pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: 0.35; } }
+}
+.limits-box h3 { margin: 0 0 0.4rem; }
+.limits-box { margin-top: 1.75rem; }
+@media (min-width: 64rem) { .limits-box { margin-top: 2.5rem; } }
+.limits { margin: 0; padding-left: 1.1rem; max-width: 70ch; }
+.limits li + li { margin-top: 0.3rem; }
+
+/* 72rem: the journey sits in the left 1.6fr column from 64rem, about 38rem wide, too narrow for five columns. At 72rem and up the column is about 41rem, and the headings fit the fixed height the open body relies on. */
+@media (min-width: 72rem) {
+  .steps { grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; }
+  .steps > li:not(:last-child)::after { left: calc(50% + 1.6rem); right: calc(-50% + 1.6rem); top: 1.4rem; bottom: auto; border-left: 0; border-top: 2px dashed var(--line); }
+  /* Equal heights, so the open body (which spans the row) starts below every heading. */
+  .steps summary { flex-direction: column; align-items: center; text-align: center; min-height: 11.5rem; padding: 0 0.5rem 1rem; }
+  .step-icon { width: 2.8rem; height: 2.8rem; font-size: 1.2rem; }
+  .step-text { padding-top: 0; justify-items: center; }
+  .step-body { position: relative; z-index: 1; width: 500%; margin: 0 0 0.5rem; }
+  .steps > li:nth-child(2) .step-body { margin-left: -100%; }
+  .steps > li:nth-child(3) .step-body { margin-left: -200%; }
+  .steps > li:nth-child(4) .step-body { margin-left: -300%; }
+  .steps > li:nth-child(5) .step-body { margin-left: -400%; }
+}
+
+@media (max-width: 34rem) {
+  .ribbon .tick, .ribbon .bracket-label { font-size: 30px; }
+  .power-card { padding: 0.75rem; }
+}
+
+.heatmap { width: 100%; height: auto; display: block; }
+
+/* Embed card (iframe on WattsWeekly) */
+body.embed { padding: 0.75rem 1rem; }
+.embed .verdict { font-size: 1.5rem; margin: 0.2rem 0; max-width: none; }
+.embed .when { font-weight: 600; font-size: 0.95rem; }
+.embed .foot { font-size: 0.75rem; color: var(--muted); margin-top: 0.4rem; display: flex; gap: 0.75rem; flex-wrap: wrap; }
+
+.plain { margin: 0; padding-left: 1.1rem; }
+.charge { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: 1.5rem; }
+.charge button {
+  font: 600 1rem Inter, system-ui, sans-serif; min-height: 2.75rem; padding: 0.5rem 1.1rem;
+  color: var(--paper); background: var(--good); border: 0; border-radius: 4px; cursor: pointer;
+}
+.charge button:hover { filter: brightness(0.9); }
+
+/* "The grid right now" card: fills the right-hand column from 64rem, full width on phones */
+.now-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; }
+.now-card h2 { margin: 0 0 0.25rem; font-size: 1rem; }
+.now-big { margin: 0 0 0.75rem; font-size: 2.25rem; line-height: 1.1; }
+.mixbar { display: block; width: 100%; height: 0.9rem; border-radius: 4px; overflow: hidden; }
+.mixbar rect { fill: currentColor; stroke: var(--card); stroke-width: 0.3; vector-effect: non-scaling-stroke; }
+.mix-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0.75rem 0 0; padding: 0; font-size: 0.85rem; }
+.mix-legend li { display: inline-flex; align-items: center; gap: 0.4rem; }
+.now-stats { display: grid; gap: 0.5rem; margin: 1rem 0 0; }
+.now-stats div { display: flex; justify-content: space-between; gap: 1rem; border-top: 1px solid var(--line); padding-top: 0.5rem; }
+.now-stats dt { color: var(--muted); }
+.now-stats dd { margin: 0; font-weight: 600; }

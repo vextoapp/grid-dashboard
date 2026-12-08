@@ -275,3 +275,23 @@ test('me: hero with solar and today lines and the now card, cards, power; no chi
   const order = ['class="hero"', 'class="day"', 'class="charge"', 'class="appliances"', 'What charging well has saved', 'id="power"'].map(at);
   assert.ok(order.every((x, i) => x > -1 && (i === 0 || x > order[i - 1])), String(order));
 });
+
+const NO_STYLE = /\sstyle=/;
+test('home keeps every piece of information', () => {
+  const h = renderHome(view());
+  for (const s of [
+    'id="main"', ATTRIBUTION, 'updated', 'class="verdict', '% renewable', 'g/kWh', 'c/kWh', // verdict and live numbers
+    'class="day"', 'Next 24 hours for your plan', // ribbon and caption
+    'Dishwasher', 'Set the delay start', // advice
+    '<form class="picker"', 'name="plan"', 'name="dist"', 'name="rate"', 'name="fit"', // plan form
+    'id="power-summary"', 'id="power-flow"', 'id="power-map"', 'class="chips"', '1 MW (megawatt)', // power
+    'Cost for your plan', 'Renewable share', 'Emissions', // the three series
+    'id="records"', 'href="/patterns"', 'id="journey"', 'What this can’t tell you', REPO_URL,
+  ]) assert.ok(h.includes(s), `missing: ${s}`);
+  assert.doesNotMatch(h, NO_STYLE);
+});
+test('me keeps every piece of information', () => {
+  const h = renderMe(meView());
+  for (const s of ['id="main"', 'class="verdict', 'action="/me/charge"', 'I charged the BYD now', 'What charging well has saved', 'Was the advice right?', 'What a home battery would save', 'id="power"']) assert.ok(h.includes(s), `missing: ${s}`);
+  assert.doesNotMatch(h, NO_STYLE);
+});

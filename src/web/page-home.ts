@@ -1,4 +1,4 @@
-// The public dashboard: verdict, the 24-hour ribbon, a row per appliance, plan picker, where the power comes from, detail charts, heating, the year's records and how we get the data.
+// The public dashboard, in order: hero (verdict, answer sentence, plan chip holding the picker form, the grid-right-now card), the 24-hour ribbon, one card per appliance (heating costs on the heat card), the detail chart with its price/renewable/CO2 switch, where the power comes from (facts beside the card), the year's records, and how we get the data beside its limits.
 import { dollars, esc, layout } from './html.ts';
 import { dayRibbon, lineChart } from './chart.ts';
 import { powerCard } from './power-card.ts';

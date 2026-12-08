@@ -158,6 +158,11 @@ figcaption { font-size: 0.85rem; margin-top: 0.5rem; max-width: 70ch; }
 
 .shared { color: var(--muted); margin: 0 0 0.75rem; max-width: 70ch; }
 .cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.75rem; }
+/* From 64rem: six columns, with the heat card (it carries the cost comparison) two wide, so all five appliances sit in one row of similar height. */
+@media (min-width: 64rem) {
+  .cards { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .cards .card:has(.heat) { grid-column: span 2; }
+}
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 1rem; min-width: 0; }
 .card h3 { margin: 0 0 0.25rem; }
 .card .lead { font-family: 'Playfair Display', Georgia, serif; font-weight: 600; font-size: clamp(1.5rem, 5vw, 2rem); line-height: 1.1; margin: 0 0 0.35rem; overflow-wrap: anywhere; }
@@ -350,7 +355,7 @@ details[open] > summary .step-icon { color: var(--card); background: var(--ink);
   .steps { grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; }
   .steps > li:not(:last-child)::after { left: calc(50% + 1.6rem); right: calc(-50% + 1.6rem); top: 1.4rem; bottom: auto; border-left: 0; border-top: 2px dashed var(--line); }
   /* Equal heights, so the open body (which spans the row) starts below every heading. */
-  .steps summary { flex-direction: column; align-items: center; text-align: center; min-height: 11.5rem; padding: 0 0.5rem 1rem; }
+  .steps summary { flex-direction: column; align-items: center; text-align: center; min-height: 12.5rem; padding: 0 0.5rem 1rem; }
   .step-icon { width: 2.8rem; height: 2.8rem; font-size: 1.2rem; }
   .step-text { padding-top: 0; justify-items: center; }
   .step-body { position: relative; z-index: 1; width: 500%; margin: 0 0 0.5rem; }
@@ -362,6 +367,8 @@ details[open] > summary .step-icon { color: var(--card); background: var(--ink);
 
 @media (max-width: 34rem) {
   .ribbon .tick, .ribbon .bracket-label { font-size: 30px; }
+  /* The detail charts are 960 units wide, so 12-unit text is about 5 px on a phone. 22 units fits the axis padding and the eight time labels. */
+  .details .chart .tick, .details .chart .unit, .details .chart .best-label { font-size: 22px; }
   .power-card { padding: 0.75rem; }
 }
 
