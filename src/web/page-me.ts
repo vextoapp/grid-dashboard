@@ -2,7 +2,9 @@
 import { dollars, esc, layout } from './html.ts';
 import { dayRibbon } from './chart.ts';
 import { powerCard } from './power-card.ts';
-import { applianceRows, heatingCard, rankFor, verdictLine, type HomeView } from './page-home.ts';
+import { applianceCards, rankFor, verdictLine, type HomeView } from './page-home.ts';
+import { answerSentence } from './answer.ts';
+import { nowCard } from './now-card.ts';
 import { fmtTime } from '../time.ts';
 
 export type MeView = {
@@ -19,6 +21,7 @@ export type MeView = {
 export function renderMe(v: MeView): string {
   const h = v.home;
   const best = h.windows[0]?.best ?? null;
+  const answer = answerSentence(h);
   const solar = v.solarNowKw !== null
     ? `Your panels are making ${v.solarNowKw.toFixed(1)} kW right now.`
     : `Estimated solar right now: ${v.estimatedSolarKw.toFixed(1)} kW (inverter not connected, so this is from the weather forecast).`;
@@ -34,19 +37,23 @@ export function renderMe(v: MeView): string {
     : '<p>Needs 30 days of inverter data. Connect the SolaX inverter to start the clock.</p>';
   const body = `
 <main id="main">
-<header class="top">
-  <p class="where">Your plan, updated ${esc(fmtTime(h.generatedAt))}</p>
-  <h1 class="verdict verdict-${h.verdict}">${esc(verdictLine(h))}</h1>
-  <p class="live">${esc(solar)}</p>
-  <p class="live">${esc(today)}</p>
-</header>
+<div class="hero">
+  <header class="top">
+    <p class="where">Your plan, updated ${esc(fmtTime(h.generatedAt))}</p>
+    <h1 class="verdict verdict-${h.verdict}">${esc(verdictLine(h))}</h1>
+    <p class="live">${esc(solar)}</p>
+    <p class="live">${esc(today)}</p>
+    ${answer ? `<p class="answer">${esc(answer)}</p>` : ''}
+  </header>
+  ${nowCard(h.live, h.picture)}
+</div>
   <figure class="day">${dayRibbon(h.slots, best, rankFor(h.plan))}<figcaption>Next 24 hours on your plan and your solar.</figcaption></figure>
   <form class="charge" method="post" action="/me/charge">
     <input type="hidden" name="kwh" value="${esc(v.kwhToAdd)}">
     <button type="submit">I charged the BYD now</button>
     <span class="note">Logs ${esc(v.kwhToAdd)} kWh from now, for the savings below.</span>
   </form>
-  <section><h2>When to run what</h2><ul class="rows">${applianceRows(h)}</ul></section>
+  ${applianceCards(h)}
   <section>
     <h2>What charging well has saved</h2>
     <p>${s.charges ? `${s.charges} charges logged in the last 30 days, ${s.inGoodWindow} in a good window. Compared with plugging in at 6 pm: ${dollars(s.savedC)} and ${s.savedKgCo2.toFixed(1)} kg CO₂ saved.` : 'No charges logged yet. Tap the button after you plug in.'}</p>
@@ -54,7 +61,6 @@ export function renderMe(v: MeView): string {
   <section><h2>Was the advice right?</h2>${accuracy}</section>
   <section><h2>What a home battery would save</h2>${battery}</section>
   ${powerCard(h)}
-  ${heatingCard(h.plan, h.slots[0])}
 </main>`;
-  return layout('Your grid', body, { noindex: true });
+  return layout('Your grid', body, { noindex: true, wide: true });
 }

@@ -64,19 +64,6 @@ export function adviceText(a: ApplianceAdvice): string {
   }
 }
 
-export function applianceRows(v: HomeView): string {
-  return v.windows.map((a) => {
-    const b = a.best, w = a.worst;
-    const detail = b ? [b.costC !== null ? `about ${cents(b.costC)}` : '', `${Math.round(b.gKwh)} g CO₂/kWh`].filter(Boolean).join(', ') : '';
-    return `<li class="row">
-  <h3>${esc(a.appliance.label)}</h3>
-  <p class="when">${esc(adviceText(a))}</p>
-  ${detail ? `<p class="detail">${esc(detail)}</p>` : ''}
-  ${w && b && w.start !== b.start ? `<p class="avoid">Avoid ${esc(fmtRange(w.start, w.end))}</p>` : ''}
-</li>`;
-  }).join('');
-}
-
 function planPicker(v: HomeView): string {
   const opt = (value: string, label: string, sel: boolean) => `<option value="${esc(value)}"${sel ? ' selected' : ''}>${esc(label)}</option>`;
   return `<form class="picker" method="get" action="/">
@@ -106,14 +93,6 @@ export function heatExtras(plan: Plan, slot: Slot | undefined): string {
     <div><dt>Oil heater</dt><dd>${perHour(2)}</dd></div>
   </dl>
   <p class="note">Reverse cycle moves about 3.5 kWh of heat for each kWh it uses. An oil heater, old or new, makes 1 kWh of heat per kWh. A new one won't use less.</p>`;
-}
-
-export function heatingCard(plan: Plan, slot: Slot | undefined): string {
-  if (!slot) return '';
-  return `<section class="heating">
-  <h2>Heating: what an hour costs</h2>
-  ${heatExtras(plan, slot)}
-</section>`;
 }
 
 export function adviceParts(a: ApplianceAdvice): { lead: string; rest: string } {
@@ -205,8 +184,8 @@ export function renderHome(v: HomeView): string {
     <figcaption>Next 24 hours for your plan. Green is better, plum is worse; the yellow line is solar output.${typicalCount ? ` Faded cells use the typical pattern, not a forecast.` : ''}</figcaption>
   </figure>
   ${applianceCards(v)}
-  ${powerCard(v)}
   ${detailCharts(v)}
+  ${powerCard(v)}
   ${recordsStrip(v.records)}
   ${dataJourney(v.fresh, v.generatedAt)}
 </main>`;

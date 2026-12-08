@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { renderMe, type MeView } from '../src/web/page-me.ts';
 import { renderHome, detailCharts, planChip, adviceParts, sharedLine, type HomeView } from '../src/web/page-home.ts';
 import { ATTRIBUTION, REPO_URL, layout } from '../src/web/html.ts';
 import { lineChart } from '../src/web/chart.ts';
@@ -236,4 +237,41 @@ test('lineChart shade: a late shade anchors its label at the end', () => {
   const l = Array.from({ length: 48 }, () => 'a');
   assert.match(lineChart(s, l, { shade: { from: 40, to: 44, label: 'b' } }), /text-anchor="end"/);
   assert.doesNotMatch(lineChart(s, l, { shade: { from: 2, to: 6, label: 'b' } }), /text-anchor/);
+});
+
+const meView = (): MeView => ({
+  home: view(),
+  solarNowKw: 3.2,
+  estimatedSolarKw: 2,
+  today: { importKwh: 4, exportKwh: 6, costC: -120 },
+  savings: { charges: 2, savedC: 300, savedKgCo2: 1.5, inGoodWindow: 2 },
+  accuracy: [],
+  battery: null,
+  kwhToAdd: 20,
+});
+
+test('home order: hero, ribbon, cards, details, power, records, journey', () => {
+  const h = renderHome(view());
+  const at = (s: string) => h.indexOf(s);
+  const order = ['class="hero"', 'class="day"', 'class="appliances"', 'id="details"', 'id="power"', 'id="records"', 'id="journey"'].map(at);
+  assert.ok(order.every((x, i) => x > -1 && (i === 0 || x > order[i - 1])), String(order));
+});
+
+test('journey sits beside its limits', () => {
+  const h = renderHome(view());
+  assert.match(h, /<div class="split split-journey">[\s\S]*<ol class="steps">[\s\S]*<div class="limits-box">\s*<h3>What this can’t tell you<\/h3>\s*<ul class="limits">/);
+});
+
+test('me: hero with solar and today lines and the now card, cards, power; no chip, no heating section', () => {
+  const h = renderMe(meView());
+  assert.match(h, /<div class="page wide">/);
+  assert.match(h, /class="hero"[\s\S]*Your panels are making/);
+  assert.match(h, /Today so far/);
+  assert.match(h, /class="now-card"/);
+  assert.match(h, /<li class="card">/);
+  assert.match(h, /id="power"/);
+  assert.doesNotMatch(h, /plan-chip|<section class="heating">|id="details"|id="journey"/);
+  const at = (s: string) => h.indexOf(s);
+  const order = ['class="hero"', 'class="day"', 'class="charge"', 'class="appliances"', 'What charging well has saved', 'id="power"'].map(at);
+  assert.ok(order.every((x, i) => x > -1 && (i === 0 || x > order[i - 1])), String(order));
 });
