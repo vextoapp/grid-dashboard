@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { renderHome, planChip, adviceParts, sharedLine, type HomeView } from '../src/web/page-home.ts';
+import { renderHome, detailCharts, planChip, adviceParts, sharedLine, type HomeView } from '../src/web/page-home.ts';
 import { ATTRIBUTION, REPO_URL, layout } from '../src/web/html.ts';
 import { lineChart } from '../src/web/chart.ts';
 import { readerPlan } from '../src/engine/defaults.ts';
@@ -130,7 +130,7 @@ test('card is omitted gracefully when picture is null', () => {
   assert.match(html, /<section id="power"/);
   assert.match(html, /Live data is catching up — check back in a few minutes\./);
   assert.doesNotMatch(html, /<svg class="(flow|map)"/);
-  assert.doesNotMatch(html, /aria-pressed/);
+  assert.doesNotMatch(html, /aria-controls="power-/); // no power switch (the chart switch has its own)
 });
 
 test('stale picture shows "as of"', () => {
@@ -197,4 +197,23 @@ test('cards carry the avoid line and the detail when numbers differ', () => {
   assert.match(h, /class="avoid">Avoid /);
   assert.match(h, /class="detail">about 7\.0c\/kWh, 200 g CO₂\/kWh/);
   assert.doesNotMatch(h, /class="shared"/);
+});
+
+test('detail chart: all three charts in the markup with a three-button switch', () => {
+  const h = renderHome(view());
+  for (const id of ['chart-price', 'chart-renew', 'chart-co2']) assert.match(h, new RegExp(`id="${id}"`));
+  assert.equal((h.match(/aria-controls="chart-/g) ?? []).length, 3);
+});
+test('detail chart: default tab follows the plan type', () => {
+  assert.match(renderHome(view()), /aria-pressed="true" aria-controls="chart-price"/);
+  assert.match(renderHome(view({ plan: readerPlan('green', 'evoenergy'), type: 'green' })), /aria-pressed="true" aria-controls="chart-renew"/);
+});
+test('detail chart: shades the best window and starts at Now', () => {
+  const h = detailCharts(view());
+  assert.match(h, /class="best"/);
+  assert.match(h, /Best for your plan: /);
+  assert.match(h, />Now</);
+});
+test('lineChart: no shade without the option', () => {
+  assert.doesNotMatch(lineChart([{ label: 'x', values: [1, 2], unit: 'u' }], ['a', 'b']), /class="best"/);
 });

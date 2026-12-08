@@ -206,6 +206,9 @@ figcaption { font-size: 0.85rem; margin-top: 0.5rem; max-width: 70ch; }
 .chart { width: 100%; max-width: 44rem; height: auto; display: block; margin: 0.5rem 0 1.25rem; }
 .chart .line { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
 .chart .line-0 { stroke: var(--good); }
+.details .chart { max-width: none; }
+.chart .best { fill: var(--good); opacity: 0.12; }
+.best-label { font-size: 12px; fill: var(--muted); }
 .chart .zero { stroke: var(--muted); stroke-dasharray: 4 4; }
 
 /* Fuel colour as currentColor, shared by the flow, map and chips */

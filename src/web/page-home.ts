@@ -163,10 +163,31 @@ export function applianceCards(v: HomeView): string {
 </section>`;
 }
 
+// One chart at a time (price, renewable share or CO2) with a switch; without JS all three stack.
+export function detailCharts(v: HomeView): string {
+  const labels = v.slots.map((s, i) => (i === 0 ? 'Now' : fmtTime(s.start)));
+  const best = v.windows.find((w) => w.best)?.best ?? null;
+  const from = best ? v.slots.findIndex((s) => s.start === best.start) : -1;
+  const last = best ? v.slots.findIndex((s) => s.end === best.end) : -1;
+  const opts = best && from >= 0 && last >= from ? { shade: { from, to: last + 1, label: `Best for your plan: ${fmtRange(best.start, best.end)}` } } : {};
+  const first = v.plan.type === 'flat' || v.plan.type === 'green' ? 'chart-renew' : 'chart-price';
+  const tabs = [['chart-price', 'Your price'], ['chart-renew', 'Renewable share'], ['chart-co2', 'CO₂']];
+  const buttons = tabs.map(([id, name]) => `<button type="button" aria-pressed="${id === first}" aria-controls="${id}">${name}</button>`).join('');
+  const price = lineChart([{ label: 'Cost for your plan', values: v.slots.map((s) => costC(v.plan, s, 2)), unit: 'c/kWh' }], labels, opts);
+  const renew = lineChart([{ label: 'Renewable share', values: v.slots.map((s) => Math.round(s.renewShare * 100)), unit: '% renewable' }], labels, opts);
+  const co2 = lineChart([{ label: 'Emissions', values: v.slots.map((s) => Math.round(s.gKwh)), unit: 'g CO₂/kWh' }], labels, opts);
+  return `<section class="details" id="details">
+  <h2>The next 24 hours in detail</h2>
+  <div class="switch" role="group" aria-label="Choose a chart">${buttons}</div>
+  <div class="view" id="chart-price"><h3 class="view-title">Your price</h3>${price}</div>
+  <div class="view" id="chart-renew"><h3 class="view-title">Renewable share</h3>${renew}</div>
+  <div class="view" id="chart-co2"><h3 class="view-title">CO₂</h3>${co2}</div>
+</section>`;
+}
+
 export function renderHome(v: HomeView): string {
   const answer = answerSentence(v);
   const best = v.windows[0]?.best ?? null;
-  const labels = v.slots.map((s) => fmtTime(s.start));
   const typicalCount = v.slots.filter((s) => s.typical).length;
   const body = `
 <main id="main">
@@ -185,12 +206,7 @@ export function renderHome(v: HomeView): string {
   </figure>
   ${applianceCards(v)}
   ${powerCard(v)}
-  <section class="details">
-    <h2>The next 24 hours in detail</h2>
-    ${lineChart([{ label: 'Cost for your plan', values: v.slots.map((s) => costC(v.plan, s, 2)), unit: 'c/kWh' }], labels)}
-    ${lineChart([{ label: 'Renewable share', values: v.slots.map((s) => Math.round(s.renewShare * 100)), unit: '% renewable' }], labels)}
-    ${lineChart([{ label: 'Emissions', values: v.slots.map((s) => Math.round(s.gKwh)), unit: 'g CO₂/kWh' }], labels)}
-  </section>
+  ${detailCharts(v)}
   ${recordsStrip(v.records)}
   ${dataJourney(v.fresh, v.generatedAt)}
 </main>`;
