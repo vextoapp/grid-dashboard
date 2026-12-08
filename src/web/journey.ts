@@ -119,22 +119,28 @@ export function dataJourney(fresh: Fresh, now: number): string {
       <p>The code is open source (MIT licence): ${link(REPO_URL, 'see it on GitHub')}.</p>`);
 
   return `<section id="journey" class="journey">
-  <h2>How we get this data</h2>
-  <p class="lede">Every number on this page makes the same five-step trip, from the power stations to your screen. Open a step to see what happens there.</p>
-  <ol class="steps">
-    ${grid}
-    ${data}
-    ${piStep}
-    ${maths}
-    ${page}
-  </ol>
-  <h3>What this can’t tell you</h3>
-  <ul class="limits">
-    <li>Forecasts are estimates. Prices and solar can change fast, especially in a heatwave.</li>
-    <li>Data runs about 5 to 10 minutes behind real time, and rooftop solar figures can lag by up to an hour.</li>
-    <li>Household numbers use typical rates for your network unless you enter your own.</li>
-    <li>The map shows big power stations, not rooftops. Rooftop solar is an estimate, not a meter reading.</li>
-    <li>“Enough for N homes” uses an average. Real homes vary a lot.</li>
-  </ul>
+  <div class="split split-journey">
+    <div>
+      <h2>How we get this data</h2>
+      <p class="lede">Every number on this page makes the same five-step trip, from the power stations to your screen. Open a step to see what happens there.</p>
+      <ol class="steps">
+        ${grid}
+        ${data}
+        ${piStep}
+        ${maths}
+        ${page}
+      </ol>
+    </div>
+    <div class="limits-box">
+      <h3>What this can’t tell you</h3>
+      <ul class="limits">
+        <li>Forecasts are estimates. Prices and solar can change fast, especially in a heatwave.</li>
+        <li>Data runs about 5 to 10 minutes behind real time, and rooftop solar figures can lag by up to an hour.</li>
+        <li>Household numbers use typical rates for your network unless you enter your own.</li>
+        <li>The map shows big power stations, not rooftops. Rooftop solar is an estimate, not a meter reading.</li>
+        <li>“Enough for N homes” uses an average. Real homes vary a lot.</li>
+      </ul>
+    </div>
+  </div>
 </section>`;
 }

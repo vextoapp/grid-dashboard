@@ -125,12 +125,12 @@ export function recordsStrip(r: Records): string {
   const hours = Math.round(r.negativeHours);
   return `<section id="records">
   <h2>This year on the grid</h2>
+  <p class="intro">The grid’s year so far. <a href="/patterns">See the full patterns over the year</a></p>
   <ul class="records">
     ${tile('Greenest moment of the year', greenest.big, greenest.line)}
     ${tile(compare.title, compare.big, compare.line)}
     ${tile('Hours with negative prices', `${hours.toLocaleString('en-AU')} ${hours === 1 ? 'hour' : 'hours'}`, 'in the past year, when generators paid to supply power')}
     ${tile('Greenest hour on a typical day', hour.big, hour.line)}
   </ul>
-  <p><a href="/patterns">See the full patterns over the year</a></p>
 </section>`;
 }

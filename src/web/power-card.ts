@@ -7,6 +7,7 @@ import { mapSvg } from './map.ts';
 import { homesFor, summarySentence, type Picture } from '../engine/picture.ts';
 import type { HomeView } from './page-home.ts';
 import { fmtTime } from '../time.ts';
+import { powerFacts } from './power-facts.ts';
 
 const DEMAND: Record<NonNullable<Picture['demandNote']>, string> = { high: 'demand above normal', low: 'demand below normal', normal: 'demand normal' };
 
@@ -35,10 +36,14 @@ export function powerCard(v: HomeView): string {
   const title = 'Where your power comes from';
   if (!p) return `<section id="power"><h2>${title}</h2><p>Live data is catching up — check back in a few minutes.</p></section>`;
   const asOf = p.stale ? ` <span class="as-of">as of ${esc(fmtTime(p.ts + 5 * 60_000))}</span>` : '';
+  const facts = powerFacts(p);
+  const factList = facts.map((x) => `<li><strong>${esc(x.big)}</strong> <span>${esc(x.line)}</span></li>`).join('');
+  const open = facts.length ? `<div class="split split-facts">\n  <ul class="facts">${factList}</ul>\n  ` : '';
+  const close = facts.length ? '\n  </div>' : '';
   return `<section id="power">
   <h2>${title}${asOf}</h2>
-  <p id="power-summary">${esc(summarySentence(p))}</p>
-  <div class="power-card">
+  <p id="power-summary" class="visually-hidden">${esc(summarySentence(p))}</p>
+  ${open}<div class="power-card">
     <div class="switch" role="group" aria-label="Choose a view">
       <button type="button" aria-pressed="true" aria-controls="power-flow">How it flows</button>
       <button type="button" aria-pressed="false" aria-controls="power-map">Where it’s made</button>
@@ -54,6 +59,6 @@ export function powerCard(v: HomeView): string {
     </div>
     ${chips(p)}
     <p class="note">1 MW (megawatt) is enough for ${homesFor(1)}.</p>
-  </div>
+  </div>${close}
 </section>`;
 }

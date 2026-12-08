@@ -41,7 +41,7 @@ const SITE_FOOTER = `<footer class="site-foot">
   </div>
 </footer>`;
 
-export function layout(title: string, body: string, opts: { description?: string; canonical?: string; noindex?: boolean; bodyClass?: string; chrome?: boolean; gridCurrent?: boolean } = {}): string {
+export function layout(title: string, body: string, opts: { description?: string; canonical?: string; noindex?: boolean; bodyClass?: string; chrome?: boolean; gridCurrent?: boolean; wide?: boolean } = {}): string {
   const chrome = opts.chrome ?? true;
   return `<!doctype html>
 <html lang="en-AU">
@@ -63,7 +63,7 @@ ${opts.noindex ? '<meta name="robots" content="noindex">' : ''}
 <body${opts.bodyClass ? ` class="${esc(opts.bodyClass)}"` : ''}>
 ${chrome ? `<a class="skip" href="#main">Skip to the advice</a>
 ${siteHeader(opts.gridCurrent ?? false)}
-<div class="page">
+<div class="page${opts.wide ? ' wide' : ''}">
 ${body}
 </div>
 ${SITE_FOOTER}` : body}

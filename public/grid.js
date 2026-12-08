@@ -8,11 +8,31 @@
   } catch {}
 })();
 
+document.documentElement.classList.add('js');
+
+// A switch shows the view named by aria-controls on the pressed button and hides the others.
+const setupSwitch = (root) => {
+  const buttons = [...root.querySelectorAll('.switch button')].filter((b) => document.getElementById(b.getAttribute('aria-controls')));
+  const show = (id) => buttons.forEach((b) => {
+    const on = b.getAttribute('aria-controls') === id;
+    b.setAttribute('aria-pressed', String(on));
+    document.getElementById(b.getAttribute('aria-controls')).hidden = !on;
+  });
+  buttons.forEach((b) => b.addEventListener('click', () => show(b.getAttribute('aria-controls'))));
+  const start = root.querySelector('.switch button[aria-pressed="true"]') ?? buttons[0];
+  if (start) show(start.getAttribute('aria-controls'));
+};
+
+// The detail chart: price, renewable share or CO2, one at a time. Without JS all three show.
+(() => {
+  const details = document.querySelector('#details');
+  if (details) setupSwitch(details);
+})();
+
 // The power card: a switch between the two views, tap highlights and a station panel. Without it, both views show.
 (() => {
   const card = document.querySelector('#power .power-card');
   if (!card) return;
-  document.documentElement.classList.add('js');
 
   // Roving tabindex: the group is one tab stop; arrows, Home and End move between its items.
   const rove = (items) => items.forEach((item) => item.addEventListener('keydown', (e) => {
@@ -25,14 +45,7 @@
     items[i].focus();
   }));
 
-  const buttons = card.querySelectorAll('.switch button');
-  const show = (id) => buttons.forEach((b) => {
-    const on = b.getAttribute('aria-controls') === id;
-    b.setAttribute('aria-pressed', String(on));
-    document.getElementById(b.getAttribute('aria-controls')).hidden = !on;
-  });
-  buttons.forEach((b) => b.addEventListener('click', () => show(b.getAttribute('aria-controls'))));
-  show('power-flow');
+  setupSwitch(card);
 
   // CSS highlights on hover and focus; a tap marks the band for phones.
   // There are two flows (phone and wide layouts; CSS shows one), each with its own highlight and tab stop.

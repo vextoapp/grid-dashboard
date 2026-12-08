@@ -21,9 +21,11 @@ export function dayRibbon(slots: Slot[], best: Window | null, rank: (s: Slot) =>
     return `<rect x="${(i * cellW).toFixed(1)}" y="${top}" width="${(cellW - 1).toFixed(1)}" height="${cellH}" fill="${mixRgb(t(scores[i]))}"${s.typical ? ' class="typical"' : ''}><title>${esc(label)}</title></rect>`;
   }).join('');
   const solar = slots.map((s, i) => `${((i + 0.5) * cellW).toFixed(1)},${(top + cellH - (s.solarKw / maxSolar) * (cellH - 8)).toFixed(1)}`).join(' ');
+  // The first tick says Now; hour ticks too close to it are dropped so the labels do not collide.
   const ticks = slots.flatMap((s, i) => {
+    if (i === 0) return [`<text x="0" y="${top + cellH + 30}" class="tick">Now</text>`];
     const hhmm = localParts(s.start).hhmm;
-    return hhmm.endsWith(':00') && Number(hhmm.slice(0, 2)) % 3 === 0
+    return i >= 3 && hhmm.endsWith(':00') && Number(hhmm.slice(0, 2)) % 3 === 0
       ? [`<text x="${(i * cellW).toFixed(1)}" y="${top + cellH + 30}" class="tick">${esc(fmtTime(s.start).replace(':00', ''))}</text>`]
       : [];
   }).join('');
@@ -42,8 +44,9 @@ ${cells}<polyline points="${solar}" class="solar"/>${bracket}${ticks}<rect x="0"
 }
 
 // A simple line chart for one or more series sharing one axis. The axis includes zero when values go negative.
-export function lineChart(series: { label: string; values: (number | null)[]; unit: string }[], xLabels: string[]): string {
-  const W = 640, H = 160, padL = 44, padB = 22, padT = 10;
+// opts.shade tints slots from (inclusive) to (exclusive) and labels them.
+export function lineChart(series: { label: string; values: (number | null)[]; unit: string }[], xLabels: string[], opts: { shade?: { from: number; to: number; label: string } } = {}): string {
+  const W = 960, H = 160, padL = 44, padB = 22, padT = 10;
   const all = series.flatMap((s) => s.values.filter((v): v is number => v !== null));
   if (all.length === 0) return '';
   let lo = Math.min(...all), hi = Math.max(...all);
@@ -57,11 +60,19 @@ export function lineChart(series: { label: string; values: (number | null)[]; un
     return `<polyline points="${pts}" class="line line-${k}"><title>${esc(s.label)}</title></polyline>`;
   }).join('');
   const zero = lo < 0 ? `<line x1="${padL}" x2="${W - 8}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" class="zero" data-zero/>` : '';
+  let shade = '';
+  if (opts.shade) {
+    const x0 = x(opts.shade.from), x1 = Math.min(x(opts.shade.to), W - 8);
+    // A shade past the middle of the plot labels at its right end so the text stays inside the chart.
+    const late = x0 > padL + (W - padL - 8) / 2;
+    const lx = late ? x1 - 4 : x0 + 4;
+    shade = `<rect class="best" x="${x0.toFixed(1)}" y="${padT}" width="${Math.max(0, x1 - x0).toFixed(1)}" height="${H - padT - padB}"/><text class="best-label" x="${lx.toFixed(1)}" y="${padT + 12}"${late ? ' text-anchor="end"' : ''}>${esc(opts.shade.label)}</text>`;
+  }
   const unit = series[0].unit;
   const labels = xLabels.flatMap((l, i) => (i % 6 === 0 ? [`<text x="${x(i).toFixed(1)}" y="${H - 4}" class="tick">${esc(l)}</text>`] : [])).join('');
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(series.map((s) => s.label).join(', '))}">
 <text x="0" y="${y(hi) + 4}" class="tick">${esc(fmtNum(hi))}</text><text x="0" y="${y(lo)}" class="tick">${esc(fmtNum(lo))}</text>
-<text x="${padL}" y="${padT}" class="unit">${esc(unit)}</text>${zero}${lines}${labels}
+<text x="${padL}" y="${padT}" class="unit">${esc(unit)}</text>${shade}${zero}${lines}${labels}
 </svg>`;
 }
 
