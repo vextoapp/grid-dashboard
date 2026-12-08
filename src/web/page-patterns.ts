@@ -4,10 +4,12 @@ import { esc, layout } from './html.ts';
 import { localParts } from '../time.ts';
 import { mixRgb } from './chart.ts';
 import { cheapestHour, greenestHour, type Cell } from '../patterns.ts';
+import { hourLabel } from './pattern-summary.ts';
+
+export { hourLabel };
 
 export const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const ORDER = [1, 2, 3, 4, 5, 6, 0]; // Monday first
-export const hourLabel = (h: number): string => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? 'am' : 'pm'}`;
 
 function heatmap(cells: Cell[]): string {
   if (cells.length === 0) return '<p>Not enough history yet. Patterns appear after the history load has run.</p>';
