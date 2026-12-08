@@ -139,7 +139,7 @@ footer.site-foot p + p a + a { margin-left: 1.25rem; }
 .plan-chip summary::-webkit-details-marker { display: none; }
 .plan-chip summary:hover { border-color: var(--muted); }
 .plan-chip .change { color: var(--paper); background: var(--ink); border-radius: 999px; padding: 0.2rem 0.7rem; font-size: 0.85rem; }
-.plan-chip[open] .change::after { content: ' \2191'; }
+.plan-chip[open] .change::after { content: ' \2191' / ''; }
 .plan-chip .picker { margin-top: 0.75rem; }
 @media (min-width: 40rem) {
   .plan-chip .picker { grid-template-columns: 1fr 1fr; }

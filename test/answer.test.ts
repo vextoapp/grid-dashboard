@@ -52,6 +52,10 @@ test('cost-ranked plans say cheapest and dearer', () => {
   const s = mk([300, 300, 300, 300]).map((x, i) => ({ ...x, price: [10, 10, 300, 10][i] }));
   assert.match(answerSentence(v({ verdict: 'good', slots: s, plan: readerPlan('wholesale', 'evoenergy'), type: 'wholesale' })), /^Cheapest until .*Then dearer until about /);
 });
+test('cost-ranked plan with an unpriced slot: no sentence (c/kWh and g/kWh must not mix)', () => {
+  const s = mk([300, 300, 300, 300]).map((x, i) => ({ ...x, price: [10, 10, 300, null][i] }));
+  assert.equal(answerSentence(v({ verdict: 'good', slots: s, plan: readerPlan('wholesale', 'evoenergy'), type: 'wholesale' })), '');
+});
 test('typical times say so', () => {
   const s = mk([100, 100, 500, 100], [1, 3]);
   assert.equal(answerSentence(v({ verdict: 'good', slots: s })), `Cleanest until ${fmtTime(s[1].end)} (typical pattern). Then dirtier until about ${fmtTime(s[3].start)} (typical pattern).`);

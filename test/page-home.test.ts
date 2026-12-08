@@ -181,7 +181,8 @@ test('shared line when every best window has the same rounded numbers', () => {
 });
 test('shared line ignores appliances without a window', () => {
   const w = { appliance, best: { start: T0, end: T0 + 1, costC: 5, gKwh: 0, typical: false }, worst: null };
-  assert.match(sharedLine([w, w, { appliance, best: null, worst: null }]) ?? '', /^All at about 5\.0c/);
+  assert.match(sharedLine([w, w]) ?? '', /^All at about 5\.0c/);
+  assert.match(sharedLine([w, w, { appliance, best: null, worst: null }]) ?? '', /^Each that fits is at about 5\.0c/);
 });
 test('cards: one per appliance; heating extras live on the heat card; no stand-alone heating section', () => {
   const heat = { ...appliance, id: 'heat', label: 'Heating', kind: 'climate' as const };
@@ -208,6 +209,12 @@ test('detail chart: all three charts in the markup with a three-button switch', 
 test('detail chart: default tab follows the plan type', () => {
   assert.match(renderHome(view()), /aria-pressed="true" aria-controls="chart-price"/);
   assert.match(renderHome(view({ plan: readerPlan('green', 'evoenergy'), type: 'green' })), /aria-pressed="true" aria-controls="chart-renew"/);
+});
+test('detail chart: green plan has no price chart, no price button, two buttons', () => {
+  const h = detailCharts(view({ plan: readerPlan('green', 'evoenergy'), type: 'green' }));
+  assert.doesNotMatch(h, /chart-price/);
+  assert.equal((h.match(/aria-controls="chart-/g) ?? []).length, 2);
+  assert.match(h, /aria-pressed="true" aria-controls="chart-renew"/);
 });
 test('detail chart: shades the best window and starts at Now', () => {
   const h = detailCharts(view());

@@ -1,9 +1,13 @@
 import { fmtTime } from '../time.ts';
+import { costC } from '../engine/tariffs.ts';
 import { rankFor, type HomeView } from './page-home.ts';
 
 // One plain-text sentence on how long the good stretch lasts. '' when there is nothing useful to say.
 export function answerSentence(v: HomeView): string {
   if (!v.slots.length || v.verdict === 'unknown') return '';
+  const emission = v.plan.type === 'flat' || v.plan.type === 'green';
+  // An unpriced slot would be ranked in g/kWh among c/kWh figures.
+  if (!emission && v.slots.some((s) => costC(v.plan, s, 2) === null)) return '';
   const rank = rankFor(v.plan);
   const r = v.slots.map(rank);
   const lo = Math.min(...r);
@@ -22,7 +26,6 @@ export function answerSentence(v: HomeView): string {
     i = j;
   }
 
-  const emission = v.plan.type === 'flat' || v.plan.type === 'green';
   const best = emission ? 'Cleanest' : 'Cheapest';
   const worse = emission ? 'dirtier' : 'dearer';
   const last = v.slots.length - 1;

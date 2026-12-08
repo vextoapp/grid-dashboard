@@ -30,7 +30,7 @@ export function powerFacts(p: Picture): { big: string; line: string }[] {
   for (const c of cands) if (!top || c[1] > top[1]) top = c;
   if (top && total > 0) {
     const together = top[0] === 'solar' && p.sources.some((s) => s.key === 'rooftop');
-    out.push({ big: `${Math.round((top[1] / total) * 100)}% ${top[0]}`, line: together ? 'big farms and rooftops together' : 'of NSW\'s power' });
+    out.push({ big: `${Math.round((top[1] / total) * 100)}% ${top[0]}`, line: together ? 'big farms and rooftops together' : 'of NSW’s power' });
   }
 
   const charging = p.sinks.find((s) => s.key === 'battery');

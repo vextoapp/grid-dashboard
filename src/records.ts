@@ -125,7 +125,7 @@ export function recordsStrip(r: Records): string {
   const hours = Math.round(r.negativeHours);
   return `<section id="records">
   <h2>This year on the grid</h2>
-  <p class="intro">The grid's year so far. <a href="/patterns">See the full patterns over the year</a></p>
+  <p class="intro">The grid’s year so far. <a href="/patterns">See the full patterns over the year</a></p>
   <ul class="records">
     ${tile('Greenest moment of the year', greenest.big, greenest.line)}
     ${tile(compare.title, compare.big, compare.line)}

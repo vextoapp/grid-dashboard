@@ -46,6 +46,7 @@ const view = (over: Partial<HomeView> = {}): HomeView => ({
 test('facts: biggest share, batteries, largest trade, in that order', () => {
   const f = powerFacts(PIC);
   assert.deepEqual(f.map((x) => x.big), ['62% coal', '210 MW', '620 MW']);
+  assert.equal(f[0].line, 'of NSW’s power');
   assert.equal(f[1].line, 'into big batteries');
   assert.equal(f[2].line, `buying from Queensland, enough for ${homesFor(620)}`);
 });

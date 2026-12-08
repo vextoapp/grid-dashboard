@@ -117,7 +117,7 @@ export function sharedLine(windows: ApplianceAdvice[]): string | null {
   if (!bests.every((b) => Math.round(b.gKwh) === g)) return null;
   const costs = bests.flatMap((b) => (b.costC === null ? [] : [b.costC.toFixed(1)]));
   if (costs.length && (costs.length !== bests.length || !costs.every((c) => c === costs[0]))) return null;
-  return `All at ${costs.length ? `about ${costs[0]}c/kWh and ` : ''}${g} g CO₂ per kWh on your plan.`;
+  return `${bests.length === windows.length ? 'All at' : 'Each that fits is at'} ${costs.length ? `about ${costs[0]}c/kWh and ` : ''}${g} g CO₂ per kWh on your plan.`;
 }
 
 export function applianceCards(v: HomeView): string {
@@ -150,15 +150,15 @@ export function detailCharts(v: HomeView): string {
   const last = best ? v.slots.findIndex((s) => s.end === best.end) : -1;
   const opts = best && from >= 0 && last >= from ? { shade: { from, to: last + 1, label: `Best for your plan: ${fmtRange(best.start, best.end)}` } } : {};
   const first = v.plan.type === 'flat' || v.plan.type === 'green' ? 'chart-renew' : 'chart-price';
-  const tabs = [['chart-price', 'Your price'], ['chart-renew', 'Renewable share'], ['chart-co2', 'CO₂']];
-  const buttons = tabs.map(([id, name]) => `<button type="button" aria-pressed="${id === first}" aria-controls="${id}">${name}</button>`).join('');
   const price = lineChart([{ label: 'Cost for your plan', values: v.slots.map((s) => costC(v.plan, s, 2)), unit: 'c/kWh' }], labels, opts);
+  const tabs = [...(price ? [['chart-price', 'Your price']] : []), ['chart-renew', 'Renewable share'], ['chart-co2', 'CO₂']];
+  const buttons = tabs.map(([id, name]) => `<button type="button" aria-pressed="${id === first}" aria-controls="${id}">${name}</button>`).join('');
   const renew = lineChart([{ label: 'Renewable share', values: v.slots.map((s) => Math.round(s.renewShare * 100)), unit: '% renewable' }], labels, opts);
   const co2 = lineChart([{ label: 'Emissions', values: v.slots.map((s) => Math.round(s.gKwh)), unit: 'g CO₂/kWh' }], labels, opts);
   return `<section class="details" id="details">
   <h2>The next 24 hours in detail</h2>
   <div class="switch" role="group" aria-label="Choose a chart">${buttons}</div>
-  <div class="view" id="chart-price"><h3 class="view-title">Your price</h3>${price}</div>
+  ${price ? `<div class="view" id="chart-price"><h3 class="view-title">Your price</h3>${price}</div>` : ''}
   <div class="view" id="chart-renew"><h3 class="view-title">Renewable share</h3>${renew}</div>
   <div class="view" id="chart-co2"><h3 class="view-title">CO₂</h3>${co2}</div>
 </section>`;

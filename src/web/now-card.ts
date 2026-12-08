@@ -2,6 +2,7 @@
 import type { Live } from '../engine/types.ts';
 import type { Picture } from '../engine/picture.ts';
 import { esc, f, mwText } from './html.ts';
+import { fuelClass } from './flow.ts';
 
 export function nowCard(live: Live | null, p: Picture | null): string {
   if (!live && !p) return '';
@@ -14,14 +15,14 @@ export function nowCard(live: Live | null, p: Picture | null): string {
     let x = 0;
     const rects = p.sources.map((s) => {
       const w = (s.mw / total) * 100;
-      const r = `<rect class="f-${s.key}" x="${f(x)}" width="${f(w)}" y="0" height="10"/>`;
+      const r = `<rect class="${fuelClass(s.key)}" x="${f(x)}" width="${f(w)}" y="0" height="10"/>`;
       x += w;
       return r;
     }).join('');
     bar = `<svg class="mixbar" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label="Fuel mix">${rects}</svg>`;
     const top = [...p.sources].sort((a, b) => b.mw - a.mw).slice(0, 4);
     legend = `<ul class="mix-legend">${top.map((s) =>
-      `<li><span class="swatch f-${s.key}" aria-hidden="true"></span>${esc(s.label)} ${Math.round((s.mw / total) * 100)}%</li>`).join('')}</ul>`;
+      `<li><span class="swatch ${fuelClass(s.key)}" aria-hidden="true"></span>${esc(s.label)} ${Math.round((s.mw / total) * 100)}%</li>`).join('')}</ul>`;
   }
 
   const stats: string[] = [];

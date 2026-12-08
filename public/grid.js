@@ -12,7 +12,7 @@ document.documentElement.classList.add('js');
 
 // A switch shows the view named by aria-controls on the pressed button and hides the others.
 const setupSwitch = (root) => {
-  const buttons = root.querySelectorAll('.switch button');
+  const buttons = [...root.querySelectorAll('.switch button')].filter((b) => document.getElementById(b.getAttribute('aria-controls')));
   const show = (id) => buttons.forEach((b) => {
     const on = b.getAttribute('aria-controls') === id;
     b.setAttribute('aria-pressed', String(on));

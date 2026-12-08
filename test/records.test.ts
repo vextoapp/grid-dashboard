@@ -126,7 +126,7 @@ test('a full year of 5-minute rows is read at half-hour resolution, so the hourl
 
 test('records: patterns link sits in the intro, above the tiles', () => {
   const h = recordsStrip(empty);
-  assert.match(h, /<p class="intro">The grid's year so far\. <a href="\/patterns">See the full patterns over the year<\/a><\/p>/);
+  assert.match(h, /<p class="intro">The grid’s year so far\. <a href="\/patterns">See the full patterns over the year<\/a><\/p>/);
   assert.ok(h.indexOf('href="/patterns"') < h.indexOf('class="records"'));
   assert.equal(h.match(/href="\/patterns"/g)?.length, 1);
 });

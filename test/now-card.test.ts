@@ -34,6 +34,13 @@ test('full card: renewable share, a rect per source, top-four legend, three stat
   assert.match(h, /href="#power"/);
   assert.doesNotMatch(h, /style=/);
 });
+test('bioenergy and distillate use the f-other colour class, in the bar and the legend', () => {
+  const p: Picture = { ...PIC, sources: [...PIC.sources, { key: 'bioenergy', label: 'Bioenergy', mw: 900 }] };
+  const h = nowCard(LIVE, p);
+  assert.match(h, /class="f-other"/);
+  assert.match(h, /class="swatch f-other"/);
+  assert.doesNotMatch(h, /f-bioenergy/);
+});
 test('no picture: live figures only', () => {
   const h = nowCard(LIVE, null);
   assert.match(h, /42% renewable/);

@@ -29,9 +29,11 @@ const WIDE: Layout = { w: 720, bandsPx: 220, lTextEnd: 300, lCurve: 320, barX: 4
 const L_TEXT_X = NODE + 4;
 
 const slug = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
+// Colour class for a fuel; bioenergy and distillate have no colour of their own.
+export const fuelClass = (key: string): string => (key === 'bioenergy' || key === 'distillate' ? 'f-other' : `f-${key}`);
 const colour = (key: Source['key'] | Sink['key'], side: 'in' | 'out'): string =>
   side === 'out' ? (key === 'homes' ? 'f-nsw' : key === 'battery' ? 'f-battery' : 'f-import')
-  : key === 'bioenergy' || key === 'distillate' ? 'f-other' : `f-${key}`;
+  : fuelClass(key);
 
 // Words fill each line up to `max` wide; the figure ("4,281 MW") never splits.
 function wrap(words: string[], max: number): string[] {
