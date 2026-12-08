@@ -187,6 +187,7 @@ test('cards: one per appliance; heating extras live on the heat card; no stand-a
   const h = renderHome(view({ windows: [view().windows[0], { appliance: heat, best: view().windows[0].best, worst: null }] }));
   assert.equal((h.match(/<li class="card">/g) ?? []).length, 2);
   assert.match(h, /Reverse cycle moves about 3\.5 kWh/);
+  assert.ok(h.indexOf('For the same 2 kW of warmth at today') < h.indexOf('Reverse cycle</dt>'));
   assert.doesNotMatch(h, /<section class="heating">/);
 });
 test('cards carry the avoid line and the detail when numbers differ', () => {

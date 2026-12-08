@@ -100,12 +100,12 @@ export function heatExtras(plan: Plan, slot: Slot | undefined): string {
   if (!slot) return '';
   const rate = costC(plan, slot, 1) ?? plan.flatC;
   const perHour = (kwElec: number) => dollars(kwElec * rate);
-  return `<dl class="heat">
+  return `<p>For the same 2 kW of warmth at today's rate (${esc(cents(rate))}):</p>
+  <dl class="heat">
     <div><dt>Reverse cycle</dt><dd>${perHour(2 / 3.5)}</dd></div>
     <div><dt>Oil heater</dt><dd>${perHour(2)}</dd></div>
   </dl>
-  <p class="note">Reverse cycle moves about 3.5 kWh of heat for each kWh it uses. An oil heater, old or new, makes 1 kWh of heat per kWh. A new one won't use less.</p>
-  <p class="note">For the same 2 kW of warmth at today's rate (${esc(cents(rate))}), per hour.</p>`;
+  <p class="note">Reverse cycle moves about 3.5 kWh of heat for each kWh it uses. An oil heater, old or new, makes 1 kWh of heat per kWh. A new one won't use less.</p>`;
 }
 
 export function heatingCard(plan: Plan, slot: Slot | undefined): string {
