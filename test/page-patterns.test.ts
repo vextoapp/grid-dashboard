@@ -19,7 +19,7 @@ const summary: Summary = {
 };
 
 test('patternSentences writes the usual hours in plain sentences', () => {
-  const h = patternSentences(summary, 90, asOf);
+  const h = patternSentences(summary, 90, asOf).replaceAll('\u00A0', ' ');
   assert.match(h, /<h2>When the grid is usually cleanest and cheapest<\/h2>/);
   assert.match(h, /weekdays[^<]*11 am to 2 pm[^<]*212 g CO₂\/kWh[^<]*10 pm to 5 am[^<]*906 g CO₂\/kWh/);
   assert.match(h, /weekends[^<]*10 am to 3 pm[^<]*180 g CO₂\/kWh[^<]*7 pm to 11 pm[^<]*800 g CO₂\/kWh/);
@@ -30,7 +30,7 @@ test('patternSentences writes the usual hours in plain sentences', () => {
 });
 
 test('patternSentences leaves out sentences for missing runs and never prints null', () => {
-  const h = patternSentences({ weekday: { cleanest: null, dirtiest: null, cheapest: null }, weekend: { cleanest: null, dirtiest: summary.weekend.dirtiest, cheapest: null } }, 90, asOf);
+  const h = patternSentences({ weekday: { cleanest: null, dirtiest: null, cheapest: null }, weekend: { cleanest: null, dirtiest: summary.weekend.dirtiest, cheapest: null } }, 90, asOf).replaceAll('\u00A0', ' ');
   assert.doesNotMatch(h, /null|undefined|NaN/);
   assert.doesNotMatch(h, /Dishwasher/);
   assert.match(h, /7 pm to 11 pm/);
@@ -39,11 +39,21 @@ test('patternSentences leaves out sentences for missing runs and never prints nu
 const withCheap = (value: number) => patternSentences({ ...summary, weekday: { ...summary.weekday, cheapest: { from: 11, to: 15, value } }, weekend: { ...summary.weekend, cheapest: null } }, 90, asOf);
 test('a negative average price reads as below zero, with no minus sign', () => {
   const h = withCheap(-35);
-  assert.match(h, /below zero \(wholesale prices often go negative at these times\)/);
+  assert.match(h, /\(below zero\)/);
+  assert.doesNotMatch(h, /\(\(|\)\)|\([^)]*\([^)]*\)/);
+  assert.equal(h.split('Wholesale prices often go negative at these times.').length - 1, 1);
+  assert.ok(h.indexOf('Wholesale prices often go negative') > h.indexOf('usually cheapest'));
   assert.doesNotMatch(h, /-\d/);
 });
 test('a near-zero average price reads as close to zero', () => {
   const h = withCheap(3);
   assert.match(h, /close to zero/);
   assert.doesNotMatch(h, /about 0 c\/kWh/);
+});
+test('numbers stay with their units and clock times', () => {
+  const h = patternSentences(summary, 90, asOf);
+  assert.ok(h.includes('212\u00A0g\u00A0CO₂/kWh'));
+  assert.ok(h.includes('about\u00A03\u00A0c/kWh') || h.includes('3\u00A0c/kWh'));
+  assert.ok(h.includes('11\u00A0am to 3\u00A0pm'));
+  assert.doesNotMatch(h, /\d (am|pm|g CO₂|c\/kWh)/);
 });

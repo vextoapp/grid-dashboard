@@ -32,6 +32,9 @@ function heatmap(cells: Cell[]): string {
 
 const asOfDate = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', day: 'numeric', month: 'long', year: 'numeric' });
 
+// Keep a number with its unit, and "10 am" together, so lines never wrap between them. Used only for the HTML sentences.
+const nb = (t: string) => t.replace(/(\d) (am|pm|g CO₂\/kWh|c\/kWh)/g, '$1\u00A0$2').replace(/g CO₂/g, 'g\u00A0CO₂');
+
 // Lasting text: averages over `days` with an as-of date, never "right now". A missing run drops its clause.
 export function patternSentences(s: Summary, days: number, asOf: number): string {
   const co2 = (v: number) => `${Math.round(v)} g CO₂/kWh`;
@@ -40,19 +43,22 @@ export function patternSentences(s: Summary, days: number, asOf: number): string
       d.cleanest && `cleanest from ${runText(d.cleanest)} (about ${co2(d.cleanest.value)})`,
       d.dirtiest && `dirtiest from ${runText(d.dirtiest)} (about ${co2(d.dirtiest.value)})`,
     ].filter(Boolean);
-    return parts.length ? `<p>${esc(`On ${who} the grid is usually ${parts.join(' and ')}.`)}</p>` : '';
+    return parts.length ? `<p>${esc(nb(`On ${who} the grid is usually ${parts.join(' and ')}.`))}</p>` : '';
   };
   const cents = (v: number) => {
     const n = Math.round(v / 10);
-    return n < 0 ? 'below zero (wholesale prices often go negative at these times)' : n === 0 ? 'close to zero' : `about ${n} c/kWh`;
+    return n < 0 ? 'below zero' : n === 0 ? 'close to zero' : `about ${n} c/kWh`;
   };
   const cheap = [
     s.weekday.cheapest && `on weekdays from ${runText(s.weekday.cheapest)} (${cents(s.weekday.cheapest.value)})`,
     s.weekend.cheapest && `on weekends from ${runText(s.weekend.cheapest)} (${cents(s.weekend.cheapest.value)})`,
   ].filter(Boolean);
-  const cheapP = cheap.length ? `<p>${esc(`Wholesale electricity is usually cheapest ${cheap.join(' and ')}, before network charges and retailer margins.`)}</p>` : '';
+  const goesNegative = (s.weekday.cheapest?.value ?? 0) < 0 || (s.weekend.cheapest?.value ?? 0) < 0;
+  const cheapP = cheap.length
+    ? `<p>${esc(nb(`Wholesale electricity is usually cheapest ${cheap.join(' and ')}, before network charges and retailer margins.${goesNegative ? ' Wholesale prices often go negative at these times.' : ''}`))}</p>`
+    : '';
   const appliance = s.weekday.cleanest
-    ? `<p>${esc(`Dishwasher, washing machine, dryer and EV charging: on weekdays the cleanest time to run them is usually between ${hourLabel(s.weekday.cleanest.from)} and ${hourLabel(s.weekday.cleanest.to % 24)}. On a time-of-use plan, `)}<a href="/">the live page</a>${esc(' shows your own cheapest hours.')}</p>`
+    ? `<p>${esc(nb(`Dishwasher, washing machine, dryer and EV charging: on weekdays the cleanest time to run them is usually between ${hourLabel(s.weekday.cleanest.from)} and ${hourLabel(s.weekday.cleanest.to % 24)}. On a time-of-use plan, `))}<a href="/">the live page</a>${esc(' shows your own cheapest hours.')}</p>`
     : '';
   return `<section>
     <h2>When the grid is usually cleanest and cheapest</h2>

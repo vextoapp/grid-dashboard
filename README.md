@@ -259,6 +259,7 @@ The LED then no longer flashes for SD-card activity.
 
 - `/` and `/patterns` have a search title and description, Open Graph and Twitter tags (image: `public/share.png`)
   and one JSON-LD block: `WebApplication` on `/`, `Dataset` on `/patterns`.
+- The sitemap's `lastmod` for both URLs is the date of the newest grid data.
 - `/robots.txt` on `grid.wattsweekly.com` allows everything and names `https://grid.wattsweekly.com/sitemap.xml`.
   On any other host it disallows everything. `/sitemap.xml` is public-host only and lists `/` and `/patterns`.
 - Cloudflare may serve its own managed `robots.txt` in place of the app's. If it does, the sitemap is submitted
