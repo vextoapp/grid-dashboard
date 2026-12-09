@@ -16,6 +16,8 @@ export const setAssetVersion = (v: string) => (assetVersion = v);
 export const REPO_URL = 'https://github.com/vextoapp/grid-dashboard';
 const WW = 'https://wattsweekly.com';
 
+export const SHARE_IMAGE = 'https://grid.wattsweekly.com/public/share.png';
+
 export const ATTRIBUTION = 'Data: Open Electricity (CC BY-NC 4.0), AEMO, Open-Meteo';
 
 const siteHeader = (gridCurrent: boolean) => `<header class="site">
@@ -41,7 +43,7 @@ const SITE_FOOTER = `<footer class="site-foot">
   </div>
 </footer>`;
 
-export function layout(title: string, body: string, opts: { description?: string; canonical?: string; noindex?: boolean; bodyClass?: string; chrome?: boolean; gridCurrent?: boolean; wide?: boolean } = {}): string {
+export function layout(title: string, body: string, opts: { description?: string; canonical?: string; noindex?: boolean; bodyClass?: string; chrome?: boolean; gridCurrent?: boolean; wide?: boolean; social?: boolean; jsonLd?: object } = {}): string {
   const chrome = opts.chrome ?? true;
   return `<!doctype html>
 <html lang="en-AU">
@@ -52,6 +54,18 @@ export function layout(title: string, body: string, opts: { description?: string
 ${opts.description ? `<meta name="description" content="${esc(opts.description)}">` : ''}
 ${opts.canonical ? `<link rel="canonical" href="${esc(opts.canonical)}">` : ''}
 ${opts.noindex ? '<meta name="robots" content="noindex">' : ''}
+${opts.social && opts.description && opts.canonical ? `<meta property="og:site_name" content="Watts Weekly">
+<meta property="og:locale" content="en_AU">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(opts.description)}">
+<meta property="og:url" content="${esc(opts.canonical)}">
+<meta property="og:image" content="${esc(SHARE_IMAGE)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Watts Weekly grid: when to run appliances in Canberra and NSW">
+<meta name="twitter:card" content="summary_large_image">` : ''}
+${opts.jsonLd ? `<script type="application/ld+json">${JSON.stringify(opts.jsonLd).replace(/</g, '\\u003c')}</script>` : ''}
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#080d16" media="(prefers-color-scheme: dark)">

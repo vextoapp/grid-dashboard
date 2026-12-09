@@ -128,6 +128,7 @@ footer.site-foot p + p a + a { margin-left: 1.25rem; }
 .verdict-poor { color: var(--poor); }
 .live { max-width: 60ch; }
 .answer { margin: 0 0 1rem; font-size: 1.1rem; }
+.typical { margin: 0 0 1rem; font-size: 0.95rem; color: var(--muted); }
 
 /* Plan chip: a closed disclosure that looks like a button; the picker form opens beneath it. */
 .plan-chip { margin-top: 1rem; }

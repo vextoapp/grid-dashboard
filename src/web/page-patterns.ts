@@ -1,12 +1,15 @@
 // Patterns over the stored history: a weekday × hour heatmap of emissions, the greenest and cheapest hours,
 // and the honest answer to "is Canberra 100% renewable?".
-import { esc, layout } from './html.ts';
+import { ATTRIBUTION, esc, layout } from './html.ts';
+import { localParts } from '../time.ts';
 import { mixRgb } from './chart.ts';
 import { cheapestHour, greenestHour, type Cell } from '../patterns.ts';
+import { hourLabel, runText, summarise, type DayShape, type Summary } from './pattern-summary.ts';
+
+export { hourLabel };
 
 export const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const ORDER = [1, 2, 3, 4, 5, 6, 0]; // Monday first
-export const hourLabel = (h: number): string => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? 'am' : 'pm'}`;
 
 function heatmap(cells: Cell[]): string {
   if (cells.length === 0) return '<p>Not enough history yet. Patterns appear after the history load has run.</p>';
@@ -27,8 +30,49 @@ function heatmap(cells: Cell[]): string {
   return `<svg class="heatmap" viewBox="0 0 ${left + 24 * cw} ${top + 7 * ch}" role="img" aria-label="Average grid emissions by weekday and hour">${hours}${rows}</svg>`;
 }
 
-export function renderPatterns(cells: Cell[], days: number): string {
+const asOfDate = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', day: 'numeric', month: 'long', year: 'numeric' });
+
+// Keep a number with its unit, and "10 am" together, so lines never wrap between them. Used only for the HTML sentences.
+const nb = (t: string) => t.replace(/(\d) (am|pm|g CO₂\/kWh|c\/kWh)/g, '$1\u00A0$2').replace(/g CO₂/g, 'g\u00A0CO₂');
+
+// Lasting text: averages over `days` with an as-of date, never "right now". A missing run drops its clause.
+export function patternSentences(s: Summary, days: number, asOf: number): string {
+  const co2 = (v: number) => `${Math.round(v)} g CO₂/kWh`;
+  const grid = (d: DayShape, who: string) => {
+    const parts = [
+      d.cleanest && `cleanest from ${runText(d.cleanest)} (about ${co2(d.cleanest.value)})`,
+      d.dirtiest && `dirtiest from ${runText(d.dirtiest)} (about ${co2(d.dirtiest.value)})`,
+    ].filter(Boolean);
+    return parts.length ? `<p>${esc(nb(`On ${who} the grid is usually ${parts.join(' and ')}.`))}</p>` : '';
+  };
+  const cents = (v: number) => {
+    const n = Math.round(v / 10);
+    if (n < 0) return 'below zero';
+    if (n === 0) return 'close to zero';
+    return `about ${n} c/kWh`;
+  };
+  const cheap = [
+    s.weekday.cheapest && `on weekdays from ${runText(s.weekday.cheapest)} (${cents(s.weekday.cheapest.value)})`,
+    s.weekend.cheapest && `on weekends from ${runText(s.weekend.cheapest)} (${cents(s.weekend.cheapest.value)})`,
+  ].filter(Boolean);
+  // Same rounding as cents(), so "close to zero" is never followed by "often go negative".
+  const goesNegative = [s.weekday.cheapest, s.weekend.cheapest].some((r) => r && Math.round(r.value / 10) < 0);
+  const cheapP = cheap.length
+    ? `<p>${esc(nb(`Wholesale electricity is usually cheapest ${cheap.join(' and ')}, before network charges and retailer margins.${goesNegative ? ' Wholesale prices often go negative at these times.' : ''}`))}</p>`
+    : '';
+  const appliance = s.weekday.cleanest
+    ? `<p>${esc(nb(`Dishwasher, washing machine, dryer and EV charging: on weekdays the cleanest time to run them is usually between ${hourLabel(s.weekday.cleanest.from)} and ${hourLabel(s.weekday.cleanest.to % 24)}. On a time-of-use plan, `))}<a href="/">the live page</a>${esc(' shows your own cheapest hours.')}</p>`
+    : '';
+  return `<section>
+    <h2>When the grid is usually cleanest and cheapest</h2>
+    ${grid(s.weekday, 'weekdays')}${grid(s.weekend, 'weekends')}${cheapP}${appliance}
+    <p class="note">${esc(`Averaged over the last ${days} days, as of ${asOfDate.format(asOf)}. ${ATTRIBUTION}.`)}</p>
+  </section>`;
+}
+
+export function renderPatterns(cells: Cell[], days: number, now: number): string {
   const g = greenestHour(cells), p = cheapestHour(cells);
+  const sum = summarise(cells);
   const body = `
 <main id="main">
 <header class="top">
@@ -40,13 +84,31 @@ export function renderPatterns(cells: Cell[], days: number): string {
     ${heatmap(cells)}
     <figcaption>Average emissions of NSW grid power by weekday and hour, Canberra time. Green is cleaner, plum is dirtier.</figcaption>
   </figure>
+  ${sum ? patternSentences(sum, days, now) : ''}
   <section>
     <h2>Is Canberra 100% renewable?</h2>
     <p>On paper, yes. The ACT buys renewable output equal to all the electricity it uses in a year, through long-term contracts with wind and solar farms. The power in your wires, though, is the NSW grid mix shown here, which still leans on coal in the evening and overnight. So timing still matters: what you run at midday really does draw on more solar.</p>
   </section>
 </main>`;
-  return layout('Grid patterns', body, {
-    description: 'When the Canberra and NSW grid is greenest and cheapest, by weekday and hour.',
-    canonical: 'https://grid.wattsweekly.com/patterns',
+  const title = 'When is NSW and Canberra electricity cheapest and greenest? | Watts Weekly';
+  const description = `The greenest and cheapest hours on the NSW and Canberra grid, averaged over the last ${days} days by weekday and hour.`;
+  const canonical = 'https://grid.wattsweekly.com/patterns';
+  return layout(title, body, {
+    description,
+    canonical,
+    social: true,
+    jsonLd: cells.length === 0 ? undefined : {
+      '@context': 'https://schema.org',
+      '@type': 'Dataset',
+      name: 'NSW and Canberra grid emissions and wholesale price by weekday and hour',
+      description,
+      url: canonical,
+      license: 'https://creativecommons.org/licenses/by-nc/4.0/',
+      creator: { '@type': 'Organization', name: 'Watts Weekly', url: 'https://wattsweekly.com' },
+      isBasedOn: ['https://openelectricity.org.au', 'https://aemo.com.au'],
+      spatialCoverage: 'New South Wales and the Australian Capital Territory',
+      temporalCoverage: `${localParts(now - days * 86_400_000).date}/${localParts(now).date}`,
+      inLanguage: 'en-AU',
+    },
   });
 }

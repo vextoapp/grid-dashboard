@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openDb } from '../src/db.ts';
 import { route, type Ctx } from '../src/web/routes.ts';
+import { layout } from '../src/web/html.ts';
 
 const ctx = (): Ctx => ({ db: openDb(':memory:'), now: Date.UTC(2026, 11, 2, 2), statics: new Map([['/public/app.css', { type: 'text/css', body: Buffer.from('a{}') }], ['/public/grid.js', { type: 'text/javascript; charset=utf-8', body: Buffer.from('1') }]]), me: null });
 const get = (host: string, path: string, c = ctx()) => route({ method: 'GET', host, url: new URL(`https://${host}${path}`), headers: host === 'grid.vexto.app' ? { 'cf-access-jwt-assertion': 'x' } : {} }, c);
@@ -51,7 +52,7 @@ test('every response carries a same-origin CSP; only the embed may be framed', (
 test('pages have no inline scripts or style attributes (the CSP would block them)', () => {
   for (const [host, path] of [['grid.wattsweekly.com', '/'], ['grid.wattsweekly.com', '/patterns'], ['grid.wattsweekly.com', '/embed'], ['grid.vexto.app', '/me']]) {
     const html = String(get(host, path).body);
-    assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)[^>]*>/, `${path}: inline script`);
+    assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)(?![^>]*application\/ld\+json)[^>]*>/, `${path}: inline script`);
     assert.doesNotMatch(html, /\sstyle=|<style/, `${path}: inline style`);
     assert.doesNotMatch(html, /\son[a-z]+=/, `${path}: inline handler`);
   }
@@ -143,4 +144,69 @@ test('private host needs Cloudflare Access; unknown hosts get nothing', async ()
   assert.equal(at('localhost:3001'), 200);
   assert.equal(at('evil.example'), 404);
   assert.equal(route({ method: 'GET', host: 'evil.example', url: new URL('https://evil.example/'), headers: {} }, c, privateRoute).status, 404);
+});
+
+test('home has a search title, link previews and WebApplication JSON-LD', () => {
+  const h = String(get('grid.wattsweekly.com', '/').body);
+  assert.match(h, /<title>When to run appliances in Canberra and NSW: live grid \| Watts Weekly<\/title>/);
+  assert.match(h, /<meta property="og:title" content="When to run appliances/);
+  assert.match(h, /<meta property="og:image" content="https:\/\/grid\.wattsweekly\.com\/public\/share\.png">/);
+  assert.match(h, /<meta name="twitter:card" content="summary_large_image">/);
+  const ld = JSON.parse(h.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)![1]);
+  assert.equal(ld['@type'], 'WebApplication');
+  assert.equal(ld.url, 'https://grid.wattsweekly.com/');
+  assert.equal(ld.applicationCategory, 'UtilitiesApplication');
+});
+
+test('patterns has its own title, and no Dataset JSON-LD before there is history', () => {
+  const h = String(get('grid.wattsweekly.com', '/patterns').body);
+  assert.match(h, /<title>When is NSW and Canberra electricity cheapest and greenest\? \| Watts Weekly<\/title>/);
+  assert.doesNotMatch(h, /application\/ld\+json/);
+});
+
+test('embed and private pages get no link previews or JSON-LD', () => {
+  for (const [host, path] of [['grid.wattsweekly.com', '/embed'], ['grid.vexto.app', '/me']]) {
+    const h = String(get(host, path).body);
+    assert.doesNotMatch(h, /og:title|application\/ld\+json/);
+  }
+});
+
+test('JSON-LD cannot close its script block early', () => {
+  const h = layout('t', '', { jsonLd: { d: '</script><b>' } });
+  const open = h.indexOf('<script type="application/ld+json">');
+  const block = h.slice(open, h.indexOf('</script>', open) + 9);
+  assert.equal(block.split('</script>').length - 1, 1); // the escaped payload does not close the block early
+  assert.doesNotMatch(block.slice(1, -9), /</);
+  assert.match(h, /\\u003c\/script>\\u003cb>/);
+});
+
+test('public sitemap lists / and /patterns only', () => {
+  const r = get('grid.wattsweekly.com', '/sitemap.xml');
+  assert.equal(r.status, 200);
+  assert.match(r.headers['content-type'], /^application\/xml/);
+  const locs = [...String(r.body).matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
+  assert.deepEqual(locs, ['https://grid.wattsweekly.com/', 'https://grid.wattsweekly.com/patterns']);
+});
+
+test('public robots allows crawling and names the sitemap', () => {
+  const b = String(get('grid.wattsweekly.com', '/robots.txt').body);
+  assert.match(b, /^User-agent: \*\nAllow: \/\n/m);
+  assert.match(b, /Sitemap: https:\/\/grid\.wattsweekly\.com\/sitemap\.xml/);
+});
+
+test('non-public hosts disallow everything and have no sitemap', () => {
+  for (const host of ['grid.vexto.app', 'localhost']) {
+    assert.match(String(get(host, '/robots.txt').body), /User-agent: \*\nDisallow: \//);
+    assert.equal(get(host, '/sitemap.xml').status, 404);
+  }
+});
+
+test('sitemap renders on an empty database', () => {
+  assert.equal(get('grid.wattsweekly.com', '/sitemap.xml').status, 200); // ctx() is an empty :memory: db
+});
+
+test('/patterns on an empty database has no "usually cleanest" section', () => {
+  const r = get('grid.wattsweekly.com', '/patterns');
+  assert.equal(r.status, 200);
+  assert.doesNotMatch(String(r.body), /usually cleanest/);
 });

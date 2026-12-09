@@ -42,6 +42,7 @@ const view = (over: Partial<HomeView> = {}): HomeView => ({
   records: { greenest: { ts: T0, share: 0.87 }, vsLastYear: null, greenestDayThisMonth: { day: 4, share: 0.8 }, negativeHours: 212, greenestHour: 13 },
   stations: [{ name: 'Bayswater', fuel: 'coal', lat: -32.39, lng: 150.95, capacityMw: 2640, mw: 1820 }],
   fresh: { grid: T0, dispatch: T0, aemo: T0, weather: T0, facilities: T0 },
+  typical: null,
   ...over,
 });
 
@@ -302,4 +303,21 @@ test('me keeps every piece of information', () => {
   const h = renderMe(meView());
   for (const s of ['id="main"', 'class="verdict', 'action="/me/charge"', 'I charged the BYD now', 'What charging well has saved', 'Was the advice right?', 'What a home battery would save', 'id="power"']) assert.ok(h.includes(s), `missing: ${s}`);
   assert.doesNotMatch(h, NO_STYLE);
+});
+
+const TYPICAL = 'Usually cleanest 11 am to 2 pm and dirtiest 10 pm to 5 am on weekdays (last 90 days).';
+
+test('the usual hours sit in the hero after the answer and before the plan chip', () => {
+  const h = renderHome(view({ typical: TYPICAL }));
+  assert.ok(h.includes(`<p class="typical">${TYPICAL} <a href="/patterns">See the patterns</a></p>`));
+  const at = (s: string) => h.indexOf(s);
+  assert.ok(at('class="typical"') > at('class="answer"') && at('class="typical"') < at('class="plan-chip"'));
+});
+
+test('no usual-hours line when there is none', () => {
+  assert.doesNotMatch(renderHome(view({ typical: null })), /class="typical"/);
+});
+
+test('/me keeps its hero without the usual-hours line', () => {
+  assert.doesNotMatch(renderMe({ ...meView(), home: view({ typical: TYPICAL }) }), /class="typical"/);
 });

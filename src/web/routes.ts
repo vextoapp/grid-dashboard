@@ -3,13 +3,14 @@
 // Any other host (localhost) is treated as private, for development.
 import type { DatabaseSync } from 'node:sqlite';
 import { readPlanParams } from './params.ts';
-import { buildView, ViewCache } from './view.ts';
+import { buildView, cachedPatterns, ViewCache } from './view.ts';
 import { renderHome, type HomeView } from './page-home.ts';
 import { renderEmbed } from './page-embed.ts';
 import { renderPatterns } from './page-patterns.ts';
 import { nowJson } from './api.ts';
 import { buildIcs } from './ics.ts';
-import { hourlyPattern } from '../patterns.ts';
+import { newestGridTs } from '../store.ts';
+import { localParts } from '../time.ts';
 import type { Me } from '../engine/types.ts';
 
 export const PUBLIC_HOST = 'grid.wattsweekly.com';
@@ -26,6 +27,19 @@ let patternsCache: { at: number; html: string } | null = null;
 const html = (body: string): Res => ({ status: 200, headers: { 'content-type': 'text/html; charset=utf-8' }, body });
 const notFound = (): Res => ({ status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' }, body: 'Not found' });
 
+function robotsTxt(isPublic: boolean): Res {
+  const body = isPublic ? `User-agent: *\nAllow: /\n\nSitemap: https://${PUBLIC_HOST}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n';
+  return { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8' }, body };
+}
+
+// Only the two public pages. lastmod is the Sydney date of the newest grid reading, omitted if there are none yet.
+function sitemapXml(ctx: Ctx): Res {
+  const ts = newestGridTs(ctx.db);
+  const lastmod = ts === null ? '' : `<lastmod>${localParts(ts).date}</lastmod>`;
+  const urls = ['/', '/patterns'].map((p) => `  <url><loc>https://${PUBLIC_HOST}${p}</loc>${lastmod}</url>`).join('\n');
+  return { status: 200, headers: { 'content-type': 'application/xml; charset=utf-8' }, body: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n` };
+}
+
 function publicView(url: URL, ctx: Ctx): HomeView {
   const p = readPlanParams(url);
   const key = `${p.type}|${p.distributor}|${p.custom.rate}|${p.custom.fit}`;
@@ -38,7 +52,7 @@ function publicRoute(req: Req, ctx: Ctx): Res | null {
   if (path === '/embed') return html(renderEmbed(publicView(req.url, ctx)));
   if (path === '/patterns') {
     if (!patternsCache || ctx.now - patternsCache.at > 3_600_000) {
-      patternsCache = { at: ctx.now, html: renderPatterns(hourlyPattern(ctx.db, ctx.now, 90), 90) };
+      patternsCache = { at: ctx.now, html: renderPatterns(cachedPatterns(ctx.db, ctx.now), 90, ctx.now) };
     }
     return html(patternsCache.html);
   }
@@ -68,7 +82,13 @@ export function route(req: Req, ctx: Ctx, privateRoute?: (req: Req, ctx: Ctx) =>
   }
   let res: Res | null = null;
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'POST') {
-    if (!isPublic && req.method !== 'POST' && req.url.pathname === '/') {
+    // Answered before the public/private split. The sitemap is guarded to the public host here, because
+    // a private host falls through to publicRoute and must not serve it.
+    if (req.url.pathname === '/robots.txt') {
+      res = robotsTxt(isPublic);
+    } else if (isPublic && req.url.pathname === '/sitemap.xml') {
+      res = sitemapXml(ctx);
+    } else if (!isPublic && req.method !== 'POST' && req.url.pathname === '/') {
       res = { status: 302, headers: { location: '/me' }, body: '' };
     } else if (!isPublic && privateRoute) {
       res = privateRoute(req, ctx);

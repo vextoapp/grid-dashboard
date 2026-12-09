@@ -18,6 +18,7 @@
     "start": "node --disable-warning=ExperimentalWarning dist/server.js",
     "collect": "node --disable-warning=ExperimentalWarning dist/collect.js",
     "backfill": "node --disable-warning=ExperimentalWarning dist/backfill.js",
+    "guide-facts": "node --disable-warning=ExperimentalWarning dist/guide-facts.js",
     "email": "node --disable-warning=ExperimentalWarning dist/email.js",
     "test": "node --disable-warning=ExperimentalWarning --test \"test/**/*.test.ts\""
   },

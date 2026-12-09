@@ -30,6 +30,7 @@ export type HomeView = {
   stations: Station[];
   records: Records;
   fresh: Fresh; // when each public source last fetched successfully
+  typical: string | null; // the usual cleanest and dirtiest hours over the last 90 days; null until there is enough history
 };
 
 const cents = (c: number | null) => (c === null ? '' : `${c.toFixed(1)}c/kWh`);
@@ -175,6 +176,7 @@ export function renderHome(v: HomeView): string {
     <p class="where">Canberra and NSW grid, updated ${esc(fmtTime(v.generatedAt))}</p>
     <h1 class="verdict verdict-${v.verdict}">${esc(verdictLine(v))}</h1>
     ${answer ? `<p class="answer">${esc(answer)}</p>` : ''}
+    ${v.typical ? `<p class="typical">${esc(v.typical)} <a href="/patterns">See the patterns</a></p>` : ''}
     ${planChip(v)}
   </header>
   ${nowCard(v.live, v.picture)}
@@ -189,10 +191,27 @@ export function renderHome(v: HomeView): string {
   ${recordsStrip(v.records)}
   ${dataJourney(v.fresh, v.generatedAt)}
 </main>`;
-  return layout('Grid right now', body, {
-    description: 'When to charge the car or run the dishwasher, washing machine or aircon on the Canberra and NSW grid.',
-    canonical: 'https://grid.wattsweekly.com/',
+  const title = 'When to run appliances in Canberra and NSW: live grid | Watts Weekly';
+  const description = 'The cheapest and greenest times to charge your EV, run the dishwasher, washing machine or aircon in Canberra and NSW. Updated every 5 minutes.';
+  const canonical = 'https://grid.wattsweekly.com/';
+  return layout(title, body, {
+    description,
+    canonical,
     gridCurrent: true,
     wide: true,
+    social: true,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: 'Watts Weekly grid',
+      description,
+      url: canonical,
+      applicationCategory: 'UtilitiesApplication',
+      operatingSystem: 'Any',
+      offers: { '@type': 'Offer', price: 0, priceCurrency: 'AUD' },
+      areaServed: [{ '@type': 'State', name: 'New South Wales' }, { '@type': 'State', name: 'Australian Capital Territory' }],
+      publisher: { '@type': 'Organization', name: 'Watts Weekly', url: 'https://wattsweekly.com' },
+      inLanguage: 'en-AU',
+    },
   });
 }
